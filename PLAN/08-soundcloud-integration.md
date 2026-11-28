@@ -1,5 +1,8 @@
 # Guide d'implémentation SoundCloud
 
+> ⚠️ **Document d'origine, périmé (2026-11-28)** : le code ne suit plus ce guide. Voir la section SoundCloud de
+> `PLAN/04-api-integrations.md` (liens seuls en base, contenu en mémoire).
+
 ## Vue d'ensemble
 
 Ce guide détaille l'implémentation complète de SoundCloud dans le projet, en utilisant une approche hybride avec `soundcloud-core` (unofficial API) et un fallback vers Widget/oEmbed API (officiel).

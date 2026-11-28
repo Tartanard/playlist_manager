@@ -3,7 +3,6 @@ const cors = require('cors');
 const errorHandler = require('./middleware/errorHandler');
 
 // Routes
-const soundcloudRoutes = require('./routes/soundcloud');
 const spotifyRoutes = require('./routes/spotify');
 const playlistRoutes = require('./routes/playlists');
 
@@ -34,7 +33,6 @@ app.get('/health', (req, res) => {
 });
 
 // API Routes
-app.use('/api/soundcloud', soundcloudRoutes);
 app.use('/api/auth/spotify', spotifyRoutes);
 app.use('/api/playlists', playlistRoutes);
 

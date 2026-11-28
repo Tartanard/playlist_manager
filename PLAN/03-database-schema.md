@@ -167,6 +167,26 @@ CREATE TABLE liked_tracks (
 CREATE INDEX idx_liked_tracks_user_platform ON liked_tracks(user_id, platform);
 ```
 
+### SoundCloud : `soundcloud_sources`
+
+Seuls les liens donnés par l'utilisateur sont enregistrés. **Aucune playlist ni aucun morceau SoundCloud** n'est
+écrit dans `playlists`, `tracks` ou `playlist_tracks` : le contenu reste en mémoire.
+
+```sql
+CREATE TABLE soundcloud_sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    kind TEXT NOT NULL,          -- 'profile' (un seul) ou 'playlist'
+    url TEXT NOT NULL,
+    external_id TEXT,            -- id SoundCloud, pour les liens de playlist
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, url),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+```
+
+---
+
 ## Vues utiles
 
 ### vue_all_playlists

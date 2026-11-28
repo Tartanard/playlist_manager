@@ -11,7 +11,7 @@ export type BackendResult<T> = { ok: true; status: number; data: T } | { ok: fal
 
 export async function backendFetch<T = unknown>(
   path: string,
-  options: { method?: "GET" | "POST"; userId?: string; query?: Record<string, string> } = {},
+  options: { method?: "GET" | "POST" | "DELETE"; userId?: string; query?: Record<string, string>; body?: unknown } = {},
 ): Promise<BackendResult<T>> {
   const secret = process.env.INTERNAL_API_SECRET;
   if (!secret) {
@@ -24,8 +24,11 @@ export async function backendFetch<T = unknown>(
   const headers: Record<string, string> = { "x-internal-secret": secret };
   if (options.userId) headers["x-user-id"] = options.userId;
 
+  const body = options.body === undefined ? undefined : JSON.stringify(options.body);
+  if (body) headers["Content-Type"] = "application/json";
+
   try {
-    const response = await fetch(url, { method: options.method ?? "GET", headers, cache: "no-store" });
+    const response = await fetch(url, { method: options.method ?? "GET", headers, body, cache: "no-store" });
     const data = await response.json().catch(() => ({}));
     return { ok: response.ok, status: response.status, data } as BackendResult<T>;
   } catch {

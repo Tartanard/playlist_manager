@@ -18,6 +18,18 @@ export interface Playlist {
   tracksSyncedAt: string | null;
   /** date the most recent track was added (Spotify gives no playlist creation date) */
   lastAddedAt: string | null;
+  /** SoundCloud: added by its own link, which can be removed */
+  removable?: boolean;
+}
+
+export interface SoundCloudResponse {
+  profile: { url: string; name: string | null } | null;
+  playlists: Playlist[];
+  /** tracks are still being read from SoundCloud */
+  loading: boolean;
+  lastSyncedAt: string;
+  /** why the profile could not be read */
+  error: string | null;
 }
 
 export interface Track {

@@ -98,6 +98,10 @@
 
 ---
 
+> **2026-11-28** : tout ce qui concerne YouTube est mis de côté (les cases restent non cochées).
+> SoundCloud : likes et playlists d'un profil, contenu en mémoire seulement, seuls les liens en base (voir
+> `PLAN/04`).
+
 ## Sprint 5 : Authentification YouTube + SoundCloud Setup (Semaine 5)
 
 ### Backend - YouTube
@@ -109,25 +113,25 @@
 - [ ] Stockage tokens YouTube
 
 ### Backend - SoundCloud
-- [ ] Installer `soundcloud-core` (npm install soundcloud-core)
-- [ ] Créer SoundCloudService avec stratégie hybride
-- [ ] Endpoint `/api/soundcloud/playlist?url=` (GET)
-- [ ] Endpoint `/api/soundcloud/track?url=` (GET)
-- [ ] Implémenter cache (15 min TTL)
-- [ ] Fallback Widget/oEmbed API
+- [x] Installer `soundcloud-core` (npm install soundcloud-core)
+- [x] Créer SoundCloudService avec stratégie hybride
+- [x] Endpoint `/api/playlists/soundcloud` (GET / POST / DELETE, remplace `/api/soundcloud/*`)
+- ~~Endpoint `/api/soundcloud/track?url=`~~ (supprimé, inutilisé)
+- [x] Contenu en mémoire, relu au démarrage et sur « Refresh SoundCloud » (remplace le cache 15 min)
+- [x] Repli oEmbed + lecteur officiel
 
 ### Frontend
 - [ ] Bouton "Connect YouTube" sur la page d'accueil
 - [ ] API Routes Next.js pour YouTube OAuth
 - [ ] Affichage statut connexion YouTube
-- [ ] Composant SoundCloudImport (import par URL)
-- [ ] Helper soundcloud-widget.ts (Widget API)
+- [x] Composant `SoundCloudPanel` (lien de profil ou de playlist)
+- ~~Helper soundcloud-widget.ts~~ (le lecteur officiel en iframe suffit)
 
 ### Tests
 - [ ] Flux OAuth YouTube complet
 - [ ] Gestion du refresh_token (offline access)
-- [ ] Import playlist SoundCloud via soundcloud-core
-- [ ] Fallback vers Widget API si échec
+- [x] Import playlist SoundCloud via soundcloud-core
+- [x] Repli oEmbed si échec
 
 ---
 
@@ -143,28 +147,31 @@
 - [ ] Gestion du quota API YouTube (logging)
 
 ### Backend - SoundCloud
-- [ ] Stockage playlists SoundCloud en DB
-- [ ] Gestion des tracks SoundCloud (même table que Spotify/YouTube)
-- [ ] Endpoint POST `/playlists/import-soundcloud` (sauvegarde en DB)
+- ~~Stockage playlists SoundCloud en DB~~ (seuls les liens sont enregistrés)
+- [x] Likes, playlists et morceaux SoundCloud en mémoire
+- ~~Endpoint POST `/playlists/import-soundcloud`~~ (remplacé par `/api/playlists/soundcloud`)
 - [ ] Rate limiting (10 req/min par utilisateur)
 
 ### Frontend
 - [ ] Intégration playlists YouTube dans le dashboard
-- [ ] Intégration playlists SoundCloud dans le dashboard
-- [ ] Badge visuel Spotify vs YouTube vs SoundCloud
+- [x] Intégration playlists SoundCloud dans le dashboard
+- [x] Badge visuel Spotify vs YouTube vs SoundCloud
 - [ ] Tri/filtre par plateforme (3 plateformes)
-- [ ] Gestion Widget API pour extraction tracks (si method=widget)
+- ~~Extraction des tracks via Widget API~~ (non nécessaire)
 
 ### Tests
 - [ ] Parsing correct titre/artiste YouTube
 - [ ] Gestion des quotas YouTube (warning si proche limite)
-- [ ] Import SoundCloud via unofficial API
-- [ ] Import SoundCloud via Widget API (fallback)
-- [ ] Cache SoundCloud (vérifier TTL 15min)
+- [x] Import SoundCloud via unofficial API
+- [x] Repli oEmbed testé
+- [x] Relecture après redémarrage testée
 
 ---
 
 ## Sprint 7 : Meta-playlists - Création (Semaine 7)
+
+> Morceaux SoundCloud : n'enregistrer que l'identifiant et la provenance (aucun contenu en base). Le titre est
+> relu à l'affichage et peut manquer.
 
 ### Backend
 - [ ] Endpoint POST `/meta-playlists` (créer)

@@ -30,8 +30,8 @@ function errorHandler(err, req, res, next) {
 
     res.status(status).json({
         error: message,
-        // Machine-readable code for our own SpotifyError only (never leak codes of other libraries)
-        ...(err.name === 'SpotifyError' && err.code && { code: err.code }),
+        // Machine-readable code for our own errors only (never leak codes of other libraries)
+        ...(['SpotifyError', 'SoundCloudError'].includes(err.name) && err.code && { code: err.code }),
         ...(err.name === 'SpotifyError' && err.retryAfter != null && { retryAfter: err.retryAfter }),
         ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
     });

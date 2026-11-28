@@ -34,7 +34,7 @@ backend/
 **Fonctionnalités** :
 - ✅ SQLite avec 8 tables (users, oauth_tokens, playlists, tracks, etc.)
 - ✅ Service SoundCloud avec fallback Widget API
-- ✅ Routes API `/api/soundcloud/playlist` et `/api/soundcloud/track`
+- ✅ Likes et playlists SoundCloud d'un profil (routes `/api/playlists/soundcloud`, Sprint 5)
 - ✅ Chiffrement AES-256-GCM pour les tokens
 - ✅ CORS configuré
 - ✅ Error handling global
@@ -100,8 +100,7 @@ npm run dev
 # Health check
 curl http://localhost:4000/health
 
-# Test SoundCloud (avec une vraie playlist publique)
-curl "http://localhost:4000/api/soundcloud/playlist?url=YOUR_SOUNDCLOUD_PLAYLIST_URL&official=true"
+# SoundCloud : coller le lien de son profil dans le dashboard (http://127.0.0.1:3001/dashboard)
 ```
 
 ---

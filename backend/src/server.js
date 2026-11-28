@@ -1,6 +1,7 @@
 require('dotenv').config();
 const app = require('./app');
 const { initDatabase } = require('./db/init');
+const soundcloudLibrary = require('./services/soundcloudLibrary');
 
 const PORT = process.env.PORT || 4000;
 
@@ -11,6 +12,9 @@ try {
     console.error('[Server] Database initialization failed:', error);
     process.exit(1);
 }
+
+// SoundCloud content is only kept in memory: read it again at each start
+soundcloudLibrary.preload();
 
 // Start server
 app.listen(PORT, () => {

@@ -1,5 +1,8 @@
 # Quick Start - Intégration SoundCloud
 
+> ⚠️ **Document d'origine, périmé (2026-11-28)** : le code ne suit plus ce guide. Voir la section SoundCloud de
+> `PLAN/04-api-integrations.md` (liens seuls en base, contenu en mémoire).
+
 Guide rapide pour démarrer avec SoundCloud dans le projet.
 
 ## Installation (1 minute)

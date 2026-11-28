@@ -109,11 +109,12 @@ start_app() {
   Manual test:
     1. Open $APP_URL and click "Connect Spotify" once (do not reload during the redirect)
     2. Open $APP_URL/dashboard and check that your playlists are shown
-    3. Click "Refresh": no playlist should be duplicated
+    3. Click "Refresh Spotify": no playlist should be duplicated
     4. Followed playlists should show "Tracks not accessible"
     5. Click a playlist card: its tracks are listed and scroll smoothly
     6. Search for a track or artist without typing the accents; try the sort menu
-    7. Go back to the home page and try "Disconnect"
+    7. Add your SoundCloud profile link: likes and playlists appear; try "Refresh SoundCloud"
+    8. Go back to the home page and try "Disconnect"
 
   Logs: logs/backend.log and logs/frontend.log (shown below)
   Press Ctrl+C to stop.

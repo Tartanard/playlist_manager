@@ -146,6 +146,7 @@ GOOGLE_CLIENT_SECRET=your_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/youtube/callback
 
 # SoundCloud (si disponible)
+# SoundCloud : non utilisé (pas de connexion OAuth, Artist Pro requis)
 SOUNDCLOUD_CLIENT_ID=your_client_id
 SOUNDCLOUD_CLIENT_SECRET=your_client_secret
 SOUNDCLOUD_REDIRECT_URI=http://localhost:3000/api/auth/soundcloud/callback

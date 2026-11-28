@@ -7,11 +7,13 @@ import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { TrackItem } from "@/components/TrackItem";
-import { SpotifyIcon } from "@/components/SpotifyIcon";
+import { SoundCloudPanel } from "@/components/SoundCloudPanel";
 import { PlaylistCard, PlaylistCardSkeleton } from "@/components/PlaylistCard";
 import { useSpotifyAuth } from "@/hooks/useSpotifyAuth";
 import { useSpotifyPlaylists } from "@/hooks/useSpotifyPlaylists";
+import { useSoundCloudPlaylists } from "@/hooks/useSoundCloudPlaylists";
 import { useSearch } from "@/hooks/useSearch";
+import { platformNames } from "@/lib/platforms";
 import { sortPlaylists, type PlaylistSort } from "@/lib/sort";
 
 function formatDate(iso: string | null) {
@@ -20,7 +22,6 @@ function formatDate(iso: string | null) {
 }
 
 const field = "h-10 rounded-lg border border-foreground/20 bg-background px-3 text-sm";
-const platformNames = { spotify: "Spotify", youtube: "YouTube", soundcloud: "SoundCloud" };
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -29,24 +30,32 @@ export default function DashboardPage() {
   const authenticated = status === "authenticated";
   const { data, loading, refreshing, error, refresh, retry } = useSpotifyPlaylists(authenticated);
 
+  const soundcloud = useSoundCloudPlaylists(authenticated);
+
   // Not logged in: back to the home page (which has the "Connect Spotify" button)
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/");
   }, [status, router]);
 
   const [query, setQuery] = useState("");
-  const [platform, setPlatform] = useState("all");
+  const [selectedPlatform, setPlatform] = useState("all");
   const [sort, setSort] = useState<PlaylistSort>("name");
-  // a Refresh changes lastSyncedAt, which runs the search again
-  const search = useSearch(query, data?.lastSyncedAt ?? "");
-
-  const playlists = data?.playlists ?? [];
-  const searching = query.trim() !== "";
-  const onPlatform = (item: { platform: string }) => platform === "all" || item.platform === platform;
-  const shown = sortPlaylists((searching ? (search.results?.playlists ?? []) : playlists).filter(onPlatform), sort);
-  const tracks = searching ? (search.results?.tracks ?? []).filter(onPlatform) : [];
+  const imported = soundcloud.data?.playlists ?? [];
+  // a Refresh or newly read SoundCloud tracks change this, which runs the search again
+  const version = [data?.lastSyncedAt, ...imported.map((p) => `${p.id}@${p.lastSyncedAt}`)].join();
+  const spotify = data?.playlists ?? [];
+  const playlists = [...spotify, ...imported];
   const platforms = [...new Set(playlists.map((p) => p.platform))];
-  const showSkeleton = status === "loading" || (loading && !data);
+  // the page state survives navigation: the chosen platform may have no playlist left
+  const platform = platforms.find((p) => p === selectedPlatform) ?? "all";
+  const search = useSearch(query, platform, version);
+  const searching = query.trim() !== "";
+  // search results are already limited to the platform by the backend
+  const onPlatform = (item: { platform: string }) => platform === "all" || item.platform === platform;
+  const shown = sortPlaylists(searching ? (search.results?.playlists ?? []) : playlists.filter(onPlatform), sort);
+  const tracks = searching ? (search.results?.tracks ?? []) : [];
+  const showSkeleton = status === "loading" || (loading && !data && imported.length === 0);
+  const loaded = data !== null && soundcloud.data !== null;
   const lastSynced = formatDate(data?.lastSyncedAt ?? null);
 
   return (
@@ -56,14 +65,11 @@ export default function DashboardPage() {
           <Link href="/" className="text-sm text-foreground/60 hover:underline">
             ← Playlist Finder
           </Link>
-          <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
-            <SpotifyIcon className="h-7 w-7 text-emerald-500" />
-            Your Spotify playlists
-          </h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Your playlists</h1>
           <p className="text-sm text-foreground/60" aria-live="polite">
             {refreshing
               ? "Syncing with Spotify…"
-              : data
+              : data || imported.length > 0
                 ? `${playlists.length} playlist${playlists.length === 1 ? "" : "s"}${lastSynced ? ` · last synced ${lastSynced}` : ""}`
                 : " "}
           </p>
@@ -73,13 +79,17 @@ export default function DashboardPage() {
           <span className={refreshing ? "animate-spin" : ""} aria-hidden="true">
             ↻
           </span>
-          {refreshing ? "Refreshing…" : "Refresh"}
+          {refreshing ? "Refreshing…" : "Refresh Spotify"}
         </Button>
       </header>
 
       {error && <ErrorBanner error={error} onRetry={retry} onReconnect={login} reconnectDisabled={loginBusy} />}
 
-      {data && playlists.length > 0 && (
+      {soundcloud.error && <ErrorBanner error={soundcloud.error} onRetry={soundcloud.retry} />}
+
+      <SoundCloudPanel soundcloud={soundcloud} disabled={!authenticated} />
+
+      {playlists.length > 0 && (
         <div className="flex flex-wrap gap-3">
           <input
             type="search"
@@ -132,18 +142,18 @@ export default function DashboardPage() {
             </li>
           ))}
         </ul>
-      ) : data && playlists.length === 0 ? (
+      ) : loaded && playlists.length === 0 ? (
         <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-foreground/20 px-6 py-16 text-center">
           <p className="text-lg font-medium">No playlists yet</p>
           <p className="max-w-md text-sm text-foreground/60">
-            We did not find any playlist on your Spotify account. Create or follow one in Spotify, then click
-            Refresh.
+            We did not find any playlist on your Spotify account. Create or follow one in Spotify then click
+            Refresh Spotify, or add your SoundCloud profile above.
           </p>
         </section>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {shown.map((playlist) => (
-            <li key={playlist.id}>
+            <li key={`${playlist.platform}:${playlist.id}`}>
               <PlaylistCard playlist={playlist} />
             </li>
           ))}

@@ -9,18 +9,19 @@ type State = { key: string; results: SearchResponse | null; error: PlaylistsErro
 const DEBOUNCE_MS = 300;
 
 /** Search in the cached playlists and tracks, debounced. `version` changes when the cache does. */
-export function useSearch(query: string, version: string) {
+export function useSearch(query: string, platform: string, version: string) {
   const q = query.trim();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<State>({ key: "", results: null, error: null });
-  const key = q ? `${q}\n${version}\n${attempt}` : "";
+  const key = q ? `${q}\n${platform}\n${version}\n${attempt}` : "";
 
   useEffect(() => {
     if (!key) return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/playlists/search?${new URLSearchParams({ q })}`, { signal: controller.signal });
+        const params = new URLSearchParams(platform === "all" ? { q } : { q, platform });
+        const res = await fetch(`/api/playlists/search?${params}`, { signal: controller.signal });
         const body = await res.json().catch(() => ({}));
         setState(
           res.ok
@@ -35,7 +36,7 @@ export function useSearch(query: string, version: string) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [key, q]);
+  }, [key, q, platform]);
 
   const current = key !== "" && state.key === key;
   return {

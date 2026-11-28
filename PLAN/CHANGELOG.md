@@ -1,5 +1,14 @@
 # Changelog - Documentation PLAN
 
+## [SoundCloud sans stockage] - 2026-11-28
+
+### 🔄 Modifié
+- `03` : table `soundcloud_sources` · `04` : likes et playlists d'un profil, contenu en mémoire
+- `07` : Sprints 5-6 alignés sur le code, YouTube mis de côté, contrainte pour le Sprint 7
+- `05` : variables SoundCloud non utilisées · `08`, `09` : marqués périmés
+
+---
+
 ## [Ajout Banc de Test] - 2026-11-28
 
 ### ✅ Ajouté

@@ -1,190 +1,302 @@
 const { SoundCloudClient } = require('soundcloud-core');
 
+/**
+ * Reads public (or secret-link) SoundCloud playlists, and the playlists and likes of a public profile.
+ *
+ *  1. soundcloud-core, an UNOFFICIAL client: gives the tracks, but can break at any time
+ *  2. fallback: the official oEmbed API, which only gives the name and cover (no track list)
+ *
+ * Nothing is stored here: see soundcloudLibrary.js (memory only).
+ */
+
+const TIMEOUT_MS = 30000;
+const HOSTS = new Set(['soundcloud.com', 'www.soundcloud.com', 'm.soundcloud.com']);
+const SHORT_HOST = 'on.soundcloud.com'; // links shared by the mobile app
+const API = 'https://api-v2.soundcloud.com'; // the web site's API (unofficial use)
+const MAX_PAGES = 100; // SoundCloud often returns less than the page size asked
+// first path segment of site pages that are not profiles
+const NOT_PROFILES = new Set(['discover', 'search', 'stream', 'you', 'upload', 'charts', 'pages', 'settings', 'messages']);
+
+class SoundCloudError extends Error {
+    constructor(message, status, code) {
+        super(message);
+        this.name = 'SoundCloudError';
+        this.status = status;
+        this.code = code;
+    }
+}
+
+const invalidUrl = () => new SoundCloudError(
+    'Expected a SoundCloud profile (https://soundcloud.com/<user>) or playlist (.../<user>/sets/<playlist>) link',
+    400, 'invalid_url'
+);
+const unavailable = () => new SoundCloudError(
+    'SoundCloud could not be read right now. Please try again later.', 502, 'soundcloud_unavailable'
+);
+
+function parse(input) {
+    try {
+        const url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+        if (url.protocol === 'https:' || url.protocol === 'http:') return url;
+    } catch {
+        // handled below
+    }
+    throw invalidUrl();
+}
+
 class SoundCloudService {
     constructor() {
-        this.client = new SoundCloudClient();
-        this.preferOfficial = process.env.SOUNDCLOUD_OFFICIAL_ONLY === 'true';
-        this.cache = new Map();
-        this.cacheTTL = parseInt(process.env.SOUNDCLOUD_CACHE_TTL || '900') * 1000; // 15 min
+        this.client = null;
+        this.timeoutMs = TIMEOUT_MS;
+    }
+
+    createClient() {
+        return new SoundCloudClient();
     }
 
     /**
-     * Get playlist from SoundCloud
-     * @param {string} url - SoundCloud playlist URL
-     * @param {boolean} forceOfficial - Force Widget API usage
-     * @returns {Promise<Object>} Playlist data
+     * Validate a link typed by the user and rebuild it from its parts, so that only
+     * https://soundcloud.com/<user> or .../<user>/sets/<playlist>[/s-<secret>] is ever requested.
+     * @returns {Promise<{kind: 'profile'|'playlist', url: string}>}
      */
-    async getPlaylist(url, forceOfficial = false) {
-        // Check cache
-        const cached = this.getFromCache(url);
-        if (cached) {
-            console.log(`[SoundCloud] Cache hit for ${url}`);
-            return cached;
-        }
+    async normalizeUrl(input) {
+        if (typeof input !== 'string' || !input.trim() || input.length > 500) throw invalidUrl();
+        let url = parse(input.trim());
 
-        const useOfficial = this.preferOfficial || forceOfficial;
-
-        try {
-            let result;
-            if (useOfficial) {
-                result = await this.getPlaylistViaWidget(url);
-            } else {
-                try {
-                    result = await this.getPlaylistUnofficial(url);
-                } catch (unofficialError) {
-                    console.warn('[SoundCloud] Unofficial API failed, falling back to Widget API:', unofficialError.message);
-                    result = await this.getPlaylistViaWidget(url);
-                }
+        if (url.hostname === SHORT_HOST) {
+            let response;
+            try {
+                response = await fetch(`https://${SHORT_HOST}${url.pathname}`, {
+                    redirect: 'manual',
+                    signal: AbortSignal.timeout(this.timeoutMs)
+                });
+            } catch {
+                throw unavailable();
             }
-
-            this.setCache(url, result);
-            return result;
-
-        } catch (error) {
-            console.error('[SoundCloud] Failed to fetch playlist:', error);
-            throw new Error(`Unable to fetch SoundCloud playlist: ${error.message}`);
-        }
-    }
-
-    /**
-     * Method 1: soundcloud-core (unofficial)
-     */
-    async getPlaylistUnofficial(url) {
-        console.log(`[SoundCloud] Fetching via soundcloud-core: ${url}`);
-
-        const playlist = await this.client.getPlaylist({
-            url,
-            limit: 'max'
-        });
-
-        return {
-            method: 'unofficial',
-            platform: 'soundcloud',
-            id: this.extractPlaylistId(url),
-            externalId: this.extractPlaylistId(url),
-            name: playlist.title,
-            description: playlist.description || '',
-            imageUrl: playlist.artwork_url || (playlist.tracks[0]?.artwork_url) || null,
-            trackCount: playlist.trackCount,
-            author: playlist.user?.username || 'Unknown',
-            permalink: playlist.permalink_url,
-            tracks: playlist.tracks.map((track, index) => ({
-                position: index + 1,
-                title: track.title,
-                artist: track.user?.username || 'Unknown',
-                duration: track.duration,
-                artworkUrl: track.artwork_url?.replace('-large', '-t500x500') || null,
-                permalinkUrl: track.permalink_url,
-                genre: track.genre || null,
-                createdAt: track.created_at,
-                platform: 'soundcloud',
-                externalId: String(track.id)
-            }))
-        };
-    }
-
-    /**
-     * Method 2: Widget/oEmbed API (official)
-     */
-    async getPlaylistViaWidget(url) {
-        console.log(`[SoundCloud] Fetching via oEmbed API: ${url}`);
-
-        const oembedUrl = new URL('https://soundcloud.com/oembed');
-        oembedUrl.searchParams.set('url', url);
-        oembedUrl.searchParams.set('format', 'json');
-        oembedUrl.searchParams.set('maxwidth', '800');
-        oembedUrl.searchParams.set('maxheight', '600');
-
-        const response = await fetch(oembedUrl.toString());
-
-        if (!response.ok) {
-            throw new Error(`oEmbed API error: ${response.status} ${response.statusText}`);
+            const location = response.headers.get('location');
+            if (!location) throw invalidUrl();
+            url = parse(location);
         }
 
-        const data = await response.json();
+        const parts = url.pathname.split('/').filter(Boolean);
+        if (!HOSTS.has(url.hostname) || !parts.length || NOT_PROFILES.has(parts[0])) throw invalidUrl();
 
-        return {
-            method: 'widget',
-            platform: 'soundcloud',
-            id: this.extractPlaylistId(url),
-            externalId: this.extractPlaylistId(url),
-            name: data.title,
-            description: data.description || '',
-            imageUrl: data.thumbnail_url,
-            author: data.author_name,
-            embedHtml: data.html,
-            permalink: url,
-            requiresFrontendExtraction: true
-        };
+        // /<user>/sets is the playlists tab of a profile
+        if (parts.length === 1 || (parts.length === 2 && parts[1] === 'sets')) {
+            return { kind: 'profile', url: `https://soundcloud.com/${parts[0]}` };
+        }
+        const isSet = parts[1] === 'sets'
+            && (parts.length === 3 || (parts.length === 4 && parts[3].startsWith('s-')));
+        if (!isSet) throw invalidUrl();
+
+        return { kind: 'playlist', url: `https://soundcloud.com/${parts.join('/')}` };
+    }
+
+    /** GET on the web API, with the client_id the library reads from the site */
+    async apiGet(url) {
+        if (!this.client) this.client = this.createClient();
+        const target = new URL(url, API);
+        if (target.origin !== API) throw new Error(`Unexpected API address ${target.origin}`);
+        target.searchParams.set('client_id', await this.client.getClientId());
+        const response = await fetch(target, { signal: AbortSignal.timeout(this.timeoutMs) });
+        if (response.status === 404) return null;
+        if (!response.ok) throw new Error(`API answered ${response.status}`);
+        return response.json();
+    }
+
+    /** Every element of a paginated collection */
+    async apiCollection(path) {
+        const items = [];
+        let next = path;
+        for (let page = 0; next && page < MAX_PAGES; page += 1) {
+            const data = await this.apiGet(next);
+            if (!data) throw new Error('Collection not found');
+            items.push(...data.collection);
+            next = data.next_href;
+        }
+        if (next) console.warn(`[SoundCloud] Collection cut after ${items.length} elements`);
+        return items;
+    }
+
+    /** Two attempts, as in getPlaylist(): the client_id may have expired */
+    async withRetry(label, read) {
+        for (let attempt = 1; attempt <= 2; attempt += 1) {
+            try {
+                return await read();
+            } catch (error) {
+                if (error instanceof SoundCloudError) throw error;
+                this.client = null;
+                console.warn(`[SoundCloud] ${label} read failed (attempt ${attempt}): ${error.message}`);
+            }
+        }
+        throw unavailable();
     }
 
     /**
-     * Get single track metadata
+     * Public content of a profile: its playlists (created, then liked) and its liked tracks.
+     * Playlists are only described: their tracks are read with getPlaylist().
+     * @param {string} url - a profile URL returned by normalizeUrl()
+     * @returns {Promise<{id: number, name: string, playlists: Array, likes: Array}>}
      */
-    async getTrack(url) {
-        const cached = this.getFromCache(url);
-        if (cached) return cached;
+    getProfile(url) {
+        return this.withRetry('Profile', () => this.readProfile(url));
+    }
 
-        try {
-            const track = await this.client.getMetaData({ url });
+    /** @returns {Promise<Array>} liked tracks of a SoundCloud user, most recently liked first */
+    getLikes(soundcloudUserId) {
+        return this.withRetry('Likes', () => this.readLikes(soundcloudUserId));
+    }
 
-            const result = {
-                platform: 'soundcloud',
+    async readLikes(soundcloudUserId) {
+        const items = await this.apiCollection(`/users/${soundcloudUserId}/track_likes?limit=200&linked_partitioning=1`);
+        return items
+            .filter((like) => like.track?.title)
+            .map(({ track, created_at: likedAt }, position) => ({
                 externalId: String(track.id),
                 title: track.title,
                 artist: track.user?.username || 'Unknown',
-                duration: track.duration,
-                artworkUrl: track.artwork_url?.replace('-large', '-t500x500') || null,
-                permalinkUrl: track.permalink_url,
-                genre: track.genre || null,
-                createdAt: track.created_at
-            };
+                album: null,
+                durationMs: track.duration ?? null,
+                imageUrl: (track.artwork_url || track.user?.avatar_url)?.replace('-large.', '-t500x500.') ?? null,
+                externalUrl: track.permalink_url ?? null,
+                isrc: track.publisher_metadata?.isrc || null,
+                position,
+                addedAt: likedAt ?? null
+            }));
+    }
 
-            this.setCache(url, result);
-            return result;
-
-        } catch (error) {
-            throw new Error(`Unable to fetch SoundCloud track: ${error.message}`);
+    async readProfile(url) {
+        const user = await this.apiGet(`/resolve?${new URLSearchParams({ url })}`);
+        if (user?.kind !== 'user') {
+            throw new SoundCloudError('Profile not found on SoundCloud', 404, 'soundcloud_not_found');
         }
+
+        const query = 'limit=50&linked_partitioning=1';
+        const own = await this.apiCollection(`/users/${user.id}/playlists_without_albums?${query}`);
+        const liked = await this.apiCollection(`/users/${user.id}/playlist_likes?${query}`);
+
+        const playlists = new Map();
+        for (const p of [...own, ...liked.map((like) => like.playlist)]) {
+            if (!p?.permalink_url || playlists.has(String(p.id))) continue;
+            const image = p.artwork_url || p.tracks?.[0]?.artwork_url || p.user?.avatar_url;
+            playlists.set(String(p.id), {
+                externalId: String(p.id),
+                name: p.title,
+                description: p.description ?? null,
+                imageUrl: image?.replace('-large.', '-t500x500.') ?? null,
+                trackCount: p.track_count ?? 0,
+                ownerName: p.user?.username ?? null,
+                isOwner: p.user?.id === user.id,
+                externalUrl: p.permalink_url
+            });
+        }
+        return {
+            id: user.id,
+            name: user.username,
+            playlists: [...playlists.values()],
+            likes: await this.readLikes(user.id)
+        };
     }
 
     /**
-     * Extract playlist ID from URL
+     * @param {string} url - a URL returned by normalizeUrl()
+     * @returns {Promise<{accessible: boolean, playlist: Object, tracks: Array}>}
+     *   accessible=false: the track list could not be read (oEmbed fallback)
      */
-    extractPlaylistId(url) {
-        const match = url.match(/soundcloud\.com\/([^\/]+)\/sets\/([^\/\?]+)/);
-        if (match) {
-            return `${match[1]}_${match[2]}`;
+    async getPlaylist(url) {
+        // Two attempts: the client keeps its client_id, which expires, so retry with a new one
+        for (let attempt = 1; attempt <= 2; attempt += 1) {
+            try {
+                return await this.readWithLibrary(url);
+            } catch (error) {
+                this.client = null;
+                console.warn(`[SoundCloud] Unofficial API failed (attempt ${attempt}): ${error.message}`);
+            }
         }
-        return url;
+        return this.readWithOembed(url);
     }
 
-    /**
-     * Cache management
-     */
-    getFromCache(key) {
-        const cached = this.cache.get(key);
-        if (!cached) return null;
+    async readWithLibrary(url) {
+        if (!this.client) this.client = this.createClient();
 
-        const now = Date.now();
-        if (now - cached.timestamp > this.cacheTTL) {
-            this.cache.delete(key);
-            return null;
-        }
-
-        return cached.data;
-    }
-
-    setCache(key, data) {
-        this.cache.set(key, {
-            data,
-            timestamp: Date.now()
+        let timer;
+        const timeout = new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error('timeout')), this.timeoutMs);
         });
+        let data;
+        try {
+            data = await Promise.race([this.client.getPlaylist({ url, limit: 'max' }), timeout]);
+        } finally {
+            clearTimeout(timer);
+        }
+
+        // Tracks the API could not resolve (deleted, private, geo-blocked) come back without a title
+        const tracks = data.tracks
+            .map((t, position) => ({ t, position }))
+            .filter(({ t }) => t.title)
+            .map(({ t, position }) => ({
+                externalId: String(t.id),
+                title: t.title,
+                artist: t.artist?.username || 'Unknown',
+                album: null,
+                durationMs: t.duration ?? null,
+                imageUrl: t.artworkUrl ?? null,
+                externalUrl: t.permalinkUrl ?? null,
+                isrc: null,
+                position,
+                addedAt: null
+            }));
+
+        return {
+            accessible: true,
+            playlist: {
+                externalId: String(data.id),
+                name: data.title,
+                description: data.description ?? null,
+                imageUrl: data.artworkUrl ?? null,
+                trackCount: data.trackCount ?? tracks.length,
+                ownerName: data.curator?.username ?? null,
+                externalUrl: url
+            },
+            tracks
+        };
     }
 
-    clearCache() {
-        this.cache.clear();
+    async readWithOembed(url) {
+        let response;
+        let data;
+        try {
+            response = await fetch(`https://soundcloud.com/oembed?${new URLSearchParams({ format: 'json', url })}`, {
+                signal: AbortSignal.timeout(this.timeoutMs)
+            });
+            if (response.ok) data = await response.json();
+        } catch {
+            throw unavailable();
+        }
+
+        if (response.status === 404 || response.status === 403) {
+            throw new SoundCloudError('Playlist not found on SoundCloud, or it is private', 404, 'soundcloud_not_found');
+        }
+
+        // The embed code is the only place where oEmbed gives the playlist id
+        const id = data?.html?.match(/[^-]playlists(?:%2F|%3A|\/|:)(\d+)/i)?.[1];
+        if (!id) throw unavailable();
+
+        return {
+            accessible: false,
+            playlist: {
+                externalId: id,
+                name: data.title,
+                description: data.description ?? null,
+                imageUrl: data.thumbnail_url ?? null,
+                trackCount: 0,
+                ownerName: data.author_name ?? null,
+                externalUrl: url
+            },
+            tracks: []
+        };
     }
 }
 
 module.exports = new SoundCloudService();
+module.exports.SoundCloudError = SoundCloudError;

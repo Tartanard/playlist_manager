@@ -223,24 +223,31 @@ function getPlaylistTracks(playlistDbId) {
         .map(formatTrack);
 }
 
+/** Folded words of a search query */
+function searchTerms(query) {
+    return fold(query).split(/\s+/).filter(Boolean).slice(0, MAX_SEARCH_TERMS);
+}
+
 /**
  * Search the cached playlists and tracks of a user, ignoring case and accents.
  * Every word of the query must appear: in the playlist name, or in the track title + artist.
  *
+ * @param {string|null} [platform] only search this platform
  * @returns {{playlists: Array, tracks: Array, totalTracks: number}} each track carries the
  *   user's playlists that contain it; at most MAX_TRACK_RESULTS tracks are returned
  */
-function search(userId, query) {
-    const terms = fold(query).split(/\s+/).filter(Boolean).slice(0, MAX_SEARCH_TERMS);
+function search(userId, query, platform = null) {
+    const terms = searchTerms(query);
     if (terms.length === 0) return { playlists: [], tracks: [], totalTracks: 0 };
 
     // instr() rather than LIKE: '%' and '_' typed by the user are ordinary characters
     const matches = (expression) => terms.map(() => `instr(fold(${expression}), ?) > 0`).join(' AND ');
 
     const playlists = db
-        .prepare(`${SELECT_PLAYLISTS} WHERE p.user_id = ? AND p.is_meta = 0 AND ${matches('p.name')}
+        .prepare(`${SELECT_PLAYLISTS} WHERE p.user_id = ? AND p.is_meta = 0 AND p.platform = COALESCE(?, p.platform)
+                  AND ${matches('p.name')}
                   ORDER BY fold(p.name), p.id`)
-        .all(userId, ...terms)
+        .all(userId, platform, ...terms)
         .map(formatPlaylist);
 
     const rows = db
@@ -249,10 +256,11 @@ function search(userId, query) {
             FROM playlists p
             JOIN playlist_tracks pt ON pt.playlist_id = p.id
             JOIN tracks t ON t.id = pt.track_id
-            WHERE p.user_id = ? AND p.is_meta = 0 AND ${matches("t.title || ' ' || t.artist")}
+            WHERE p.user_id = ? AND p.is_meta = 0 AND p.platform = COALESCE(?, p.platform)
+              AND ${matches("t.title || ' ' || t.artist")}
             ORDER BY fold(t.title), t.id, fold(p.name)
         `)
-        .all(userId, ...terms);
+        .all(userId, platform, ...terms);
 
     const byTrack = new Map();
     for (const row of rows) {
@@ -302,5 +310,7 @@ module.exports = {
     search,
     deleteOrphanTracks,
     getLastSync,
-    formatPlaylist
+    formatPlaylist,
+    searchTerms,
+    MAX_TRACK_RESULTS
 };

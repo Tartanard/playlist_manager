@@ -147,6 +147,22 @@ function initDatabase() {
     addColumnIfMissing('users', 'spotify_id', 'TEXT');
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_spotify_id ON users(spotify_id)');
 
+    // ---------------------------------------------------- SoundCloud links --
+
+    // Only the links typed by the user: SoundCloud content is never stored (memory only)
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS soundcloud_sources (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            kind TEXT NOT NULL,
+            url TEXT NOT NULL,
+            external_id TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(user_id, url),
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    `);
+
     console.log('[DB] Database initialized successfully!');
 }
 

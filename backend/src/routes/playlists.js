@@ -6,8 +6,14 @@ const playlistModel = require('../models/playlistModel');
 const userModel = require('../models/userModel');
 const spotifyService = require('../services/spotifyService');
 const { syncUserPlaylists, syncPlaylistTracks } = require('../services/spotifySyncService');
+const soundcloudService = require('../services/soundcloudService');
+const library = require('../services/soundcloudLibrary');
+const { fold } = require('../utils/text');
 
 const { PLATFORM, SpotifyError } = spotifyService;
+const { SoundCloudError } = soundcloudService;
+const SOUNDCLOUD = 'soundcloud';
+const PLATFORMS = ['spotify', 'youtube', SOUNDCLOUD];
 
 /**
  * Playlist routes, called by the Next.js server (BFF) with the shared secret + x-user-id.
@@ -26,13 +32,17 @@ function assertConnected(userId) {
 const MAX_QUERY_LENGTH = 100;
 
 /**
- * GET /api/playlists/search?q=
- * Searches the DB cache only (never calls Spotify): playlist names, track titles and artists.
+ * GET /api/playlists/search?q=[&platform=]
+ * Searches the DB cache and the SoundCloud memory (never calls a platform):
+ * playlist names, track titles and artists.
  * -> { query, playlists, tracks, totalTracks }
  */
 router.get('/search', (req, res, next) => {
     try {
-        const { q } = req.query;
+        const { q, platform } = req.query;
+        if (platform !== undefined && !PLATFORMS.includes(platform)) {
+            return res.status(400).json({ error: 'Unknown platform', code: 'invalid_query' });
+        }
         if (typeof q !== 'string' || !q.trim() || q.length > MAX_QUERY_LENGTH) {
             return res.status(400).json({
                 error: `q is required (at most ${MAX_QUERY_LENGTH} characters)`,
@@ -41,7 +51,19 @@ router.get('/search', (req, res, next) => {
         }
 
         const query = q.trim();
-        res.json({ query, ...playlistModel.search(req.user.id, query) });
+        const stored = playlistModel.search(req.user.id, query, platform);
+        const memory = !platform || platform === SOUNDCLOUD
+            ? library.search(req.user.id, playlistModel.searchTerms(query))
+            : { playlists: [], tracks: [] };
+
+        const byFolded = (key) => (a, b) => (fold(a[key]) < fold(b[key]) ? -1 : fold(a[key]) > fold(b[key]) ? 1 : 0);
+        res.json({
+            query,
+            playlists: [...stored.playlists, ...memory.playlists].sort(byFolded('name')),
+            tracks: [...stored.tracks, ...memory.tracks].sort(byFolded('title'))
+                .slice(0, playlistModel.MAX_TRACK_RESULTS),
+            totalTracks: stored.totalTracks + memory.tracks.length
+        });
     } catch (error) {
         next(error);
     }
@@ -97,6 +119,63 @@ router.get('/spotify/:id/tracks', async (req, res, next) => {
             playlist: playlistModel.formatPlaylist(row),
             tracks: playlistModel.getPlaylistTracks(row.id)
         });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/* SoundCloud: no account. The user gives links; the content is read from SoundCloud into memory. */
+
+/** GET /api/playlists/soundcloud[?refresh=true] -> { profile, playlists, loading, lastSyncedAt, error } */
+router.get('/soundcloud', async (req, res, next) => {
+    try {
+        res.json(await library.list(req.user.id, wantsRefresh(req)));
+    } catch (error) {
+        next(error);
+    }
+});
+
+/**
+ * POST /api/playlists/soundcloud  { url }   (a profile link, or a playlist link)
+ * -> 201 { kind, playlist? }
+ */
+router.post('/soundcloud', async (req, res, next) => {
+    try {
+        const { kind, url } = await soundcloudService.normalizeUrl(req.body?.url);
+        if (kind === 'profile') {
+            await library.setProfile(req.user.id, url);
+            return res.status(201).json({ kind });
+        }
+        res.status(201).json({ kind, playlist: await library.addPlaylist(req.user.id, url) });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/** DELETE /api/playlists/soundcloud/profile -> { success }   (forget the profile link) */
+router.delete('/soundcloud/profile', async (req, res, next) => {
+    try {
+        await library.removeProfile(req.user.id);
+        res.json({ success: true });
+    } catch (error) {
+        next(error);
+    }
+});
+
+/** GET /api/playlists/soundcloud/:id/tracks[?refresh=true] -> { playlist, tracks } */
+router.get('/soundcloud/:id/tracks', async (req, res, next) => {
+    try {
+        res.json(await library.tracks(req.user.id, req.params.id, wantsRefresh(req)));
+    } catch (error) {
+        next(error);
+    }
+});
+
+/** DELETE /api/playlists/soundcloud/:id -> { success }   (only a playlist added by its link) */
+router.delete('/soundcloud/:id', (req, res, next) => {
+    try {
+        library.removePlaylist(req.user.id, req.params.id);
+        res.json({ success: true });
     } catch (error) {
         next(error);
     }

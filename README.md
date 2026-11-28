@@ -138,20 +138,17 @@ npm run test:e2e        # Tests E2E (Playwright)
 
 ## 📝 API Endpoints
 
-### SoundCloud
+### Playlists (appelées par le BFF : `x-internal-secret` + `x-user-id`)
 
 ```bash
-# Récupérer une playlist (méthode unofficial)
-GET /api/soundcloud/playlist?url=https://soundcloud.com/user/sets/playlist
-
-# Récupérer une playlist (méthode officielle Widget API)
-GET /api/soundcloud/playlist?url=https://soundcloud.com/user/sets/playlist&official=true
-
-# Récupérer un track
-GET /api/soundcloud/track?url=https://soundcloud.com/user/track-name
-
-# Vider le cache
-POST /api/soundcloud/clear-cache
+GET    /api/playlists/spotify[?refresh=true]
+GET    /api/playlists/spotify/:id/tracks[?refresh=true]
+GET    /api/playlists/soundcloud[?refresh=true]   # likes + playlists, read into memory
+POST   /api/playlists/soundcloud            # { "url": profile link or playlist link }
+DELETE /api/playlists/soundcloud/profile
+GET    /api/playlists/soundcloud/:id/tracks[?refresh=true]   # :id = "likes" or a playlist id
+DELETE /api/playlists/soundcloud/:id        # a playlist added by its own link
+GET    /api/playlists/search?q=...[&platform=spotify|soundcloud]
 ```
 
 ### Health check

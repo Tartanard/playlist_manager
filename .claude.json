@@ -4,7 +4,7 @@
     "description": "Application web pour centraliser et gérer toutes vos playlists depuis Spotify, YouTube et SoundCloud",
     "version": "0.1.0",
     "created": "2026-11-28",
-    "status": "Sprint 4 Complete"
+    "status": "Sprint 5 Complete (YouTube paused)"
   },
   "workflow": {
     "planning": {
@@ -177,12 +177,12 @@
     "sprint5": {
       "name": "Auth YouTube + SoundCloud setup",
       "duration": "1 week",
-      "status": "⏳ TODO"
+      "status": "✅ SoundCloud / ⏸️ YouTube"
     },
     "sprint6": {
       "name": "Playlists YouTube + SoundCloud",
       "duration": "1 week",
-      "status": "⏳ TODO"
+      "status": "✅ SoundCloud / ⏸️ YouTube"
     },
     "sprint7": {
       "name": "Meta-playlists - Création",
@@ -235,7 +235,7 @@
       "method": "Hybrid (unofficial + Widget API)",
       "library": "soundcloud-core v2.0.0",
       "fallback": "Widget/oEmbed API (official)",
-      "cache": "15 minutes TTL"
+      "cache": "base de données"
     }
   },
   "testing": {

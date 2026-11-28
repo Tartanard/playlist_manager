@@ -20,6 +20,8 @@ export function errorFor(status: number, body: ApiError, fallback: string): Play
       message: (code === "quota_exceeded" ? "The Spotify API quota is exhausted." : "Spotify is rate limiting us.") + wait,
     };
   }
+  // the backend already words these for the user
+  if ((code === "invalid_url" || code.startsWith("soundcloud_")) && body.error) return { code, message: body.error };
   if (code === "playlist_not_found") return { code, message: "This playlist was not found in your library." };
   if (code === "backend_unreachable") return { code, message: "The server is unreachable. Is the backend running?" };
   return { code, message: fallback };

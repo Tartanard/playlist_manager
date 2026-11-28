@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { platformNames, playlistHref } from "@/lib/platforms";
 import type { Playlist } from "@/types/playlist";
 
 export function trackLabel(n: number) {
@@ -32,17 +33,23 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
         <h3 className="truncate font-medium" title={playlist.name}>
           {/* the ::after overlay makes the whole card clickable */}
           <Link
-            href={`/playlists/${encodeURIComponent(playlist.id)}`}
+            href={playlistHref(playlist.platform, playlist.id)}
             className="after:absolute after:inset-0 after:rounded-xl hover:underline"
           >
             {playlist.name}
           </Link>
         </h3>
         <p className="truncate text-sm text-foreground/60">
-          {trackLabel(playlist.trackCount)}
+          {/* a SoundCloud import without track list does not know the count */}
+          {notAccessible && !playlist.trackCount ? platformNames[playlist.platform] : trackLabel(playlist.trackCount)}
           {playlist.ownerName && !playlist.isOwner ? ` · by ${playlist.ownerName}` : ""}
         </p>
         <div className="flex flex-wrap gap-1.5 pt-1">
+          {playlist.platform !== "spotify" && (
+            <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-xs text-orange-700 dark:text-orange-400">
+              {platformNames[playlist.platform]}
+            </span>
+          )}
           {playlist.collaborative && (
             <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-xs text-sky-700 dark:text-sky-400">
               Collaborative
@@ -51,7 +58,11 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
           {notAccessible && (
             <span
               className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-400"
-              title="Spotify only lets this app read the tracks of playlists you own or collaborate on."
+              title={
+                playlist.platform === "spotify"
+                  ? "Spotify only lets this app read the tracks of playlists you own or collaborate on."
+                  : undefined
+              }
             >
               Tracks not accessible
             </span>

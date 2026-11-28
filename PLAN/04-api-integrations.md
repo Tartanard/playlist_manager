@@ -125,6 +125,12 @@ GET https://www.googleapis.com/youtube/v3/videos
 
 ## 3. SoundCloud API
 
+> **Implémentation actuelle (2026-11-28)** : pas de compte. L'utilisateur colle le lien de son profil
+> (likes + playlists publiques, créées et aimées) ou d'une playlist (lien secret pour une privée).
+> **Seuls les liens sont en base** (`soundcloud_sources`) ; le contenu reste en mémoire et est relu au
+> démarrage du backend ou avec « Refresh SoundCloud ». Routes `/api/playlists/soundcloud` (derrière le BFF).
+> La connexion officielle (OAuth) demande un abonnement Artist Pro.
+
 ### ⚠️ IMPORTANT : Statut de l'API SoundCloud
 
 **L'API publique SoundCloud a été fermée en 2021**. Pour le MVP, nous utilisons une **approche hybride** avec fallback légal.

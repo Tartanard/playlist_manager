@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { playlistHref } from "@/lib/platforms";
 import type { Track } from "@/types/playlist";
 
 function formatDuration(ms: number | null) {
@@ -44,7 +45,7 @@ export function TrackItem({ track, number, playlists }: Props) {
           {playlists?.map((p, i) => (
             <span key={p.id}>
               {i > 0 && ", "}
-              <Link href={`/playlists/${encodeURIComponent(p.id)}`} className="underline">
+              <Link href={playlistHref(track.platform, p.id)} className="underline">
                 {p.name}
               </Link>
             </span>

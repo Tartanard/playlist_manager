@@ -1,6 +1,6 @@
 # 📊 PROJECT STATUS - Playlist Finder
 
-**Dernière mise à jour** : 2026-11-28 17:57:36
+**Dernière mise à jour** : 2026-11-28 18:24:10
 
 ---
 
@@ -10,9 +10,9 @@
 |-----------|--------|
 | Nom du projet | Playlist Finder |
 | Version | 0.1.0 (MVP en cours) |
-| Sprint actuel | Sprint 4 ✅ → Sprint 5 ⏳ |
+| Sprint actuel | Sprint 5 ✅ (SoundCloud) → Sprint 7 ⏳ |
 | Statut global | 🟢 En développement |
-| Plateformes cibles | Spotify, YouTube, SoundCloud |
+| Plateformes cibles | Spotify, SoundCloud (YouTube mis de côté) |
 | Stack | Node.js, Express, SQLite, Next.js, TypeScript |
 
 ---
@@ -24,14 +24,14 @@ Sprint 1  ████████████████████ 100% ✅
 Sprint 2  ████████████████████ 100% ✅
 Sprint 3  ████████████████████ 100% ✅
 Sprint 4  ████████████████████ 100% ✅
-Sprint 5  ░░░░░░░░░░░░░░░░░░░░   0% ⏳
-Sprint 6  ░░░░░░░░░░░░░░░░░░░░   0% ⏳
+Sprint 5  ████████████████████ SoundCloud ✅ (YouTube ⏸️)
+Sprint 6  ████████████████████ SoundCloud ✅ (YouTube ⏸️)
 Sprint 7  ░░░░░░░░░░░░░░░░░░░░   0% ⏳
 Sprint 8  ░░░░░░░░░░░░░░░░░░░░   0% ⏳
 Sprint 9  ░░░░░░░░░░░░░░░░░░░░   0% ⏳
 Sprint 10 ░░░░░░░░░░░░░░░░░░░░   0% ⏳
 
-Progression MVP : 40% (4/10 sprints)
+Progression MVP : Sprints 1-4 complets, 5-6 sans YouTube
 ```
 
 ---
@@ -108,6 +108,14 @@ Progression MVP : 40% (4/10 sprints)
 
 ---
 
+## ✅ Sprints 5-6 : SoundCloud (YouTube mis de côté)
+
+**Statut** : ✅ Code terminé (138 tests), vérifié dans l'application
+
+**Rapport** : `DONE/2026-11-28_18-07-01_sprint5-soundcloud.md`
+
+---
+
 ## 📂 Structure du projet
 
 ```
@@ -137,10 +145,10 @@ playlist_finder/
 |-----------|--------|-------------|
 | Express Server | ✅ | Port 4000, CORS configuré |
 | SQLite Database | ✅ | 8 tables, WAL mode, FK ON |
-| SoundCloud Service | ✅ | Hybride (unofficial + Widget) |
+| SoundCloud Service | ✅ | Contenu en mémoire, seuls les liens en base |
 | Encryption Utils | ✅ | AES-256-GCM |
 | Error Handler | ✅ | Global middleware |
-| Auth Middleware | 🟡 | Placeholder `auth.js` (SoundCloud) ; routes Spotify protégées par `internalAuth` (secret BFF↔backend) |
+| Auth Middleware | ✅ | `internalAuth` (secret BFF↔backend) |
 | Spotify Service | ✅ | OAuth PKCE, refresh auto, playlists + sync + recherche |
 
 ### Frontend (🟡 Initialisé)
@@ -159,8 +167,8 @@ playlist_finder/
 | Plateforme | Statut | Commentaire |
 |-----------|--------|-------------|
 | **Spotify** | ✅ | Auth (Sprint 2) + playlists et morceaux (Sprint 3) |
-| **YouTube** | ⏳ | Sprint 5-6 |
-| **SoundCloud** | ✅ | Implémenté en avance ! |
+| **YouTube** | ⏸️ | Mis de côté |
+| **SoundCloud** | ✅ | Likes + playlists d'un profil, en mémoire (non officiel) |
 
 ---
 
@@ -173,7 +181,7 @@ playlist_finder/
 | Documentation | 144 KB (14 fichiers) |
 | Dépendances | 10 (backend) + 12 (frontend) |
 | Tables DB | 8 |
-| API endpoints | 4 (SoundCloud) + 5 (Spotify auth) + 4 BFF |
+| API endpoints | Spotify auth + playlists, SoundCloud, recherche |
 
 ---
 
@@ -181,7 +189,7 @@ playlist_finder/
 
 ### Backend
 
-**106 tests verts** (5 suites, dont comptes Spotify, playlists et recherche). Détail ci-dessous daté du Sprint 2.
+**138 tests verts** (6 suites). Détail ci-dessous daté du Sprint 2.
 
 | Type | Statut | Coverage |
 |------|--------|----------|
@@ -204,15 +212,7 @@ playlist_finder/
 
 ### Immédiat
 
-1. Sprint 5 : auth YouTube + import SoundCloud
-2. Créer le projet Google Cloud (YouTube Data API v3)
-
-### Moyen terme (Sprints 5-6)
-
-- Authentification YouTube
-- Récupération playlists YouTube
-- Import playlists SoundCloud (déjà prêt !)
-- Dashboard multi-plateformes
+1. Sprint 7 : meta-playlists (création)
 
 ### Long terme (Sprints 7-10)
 
@@ -301,14 +301,14 @@ cd frontend && npm run build && npm start
 - **Documentation complète** : `/PLAN/README.md`
 - **Guide démarrage** : `GETTING_STARTED.md`
 - **Roadmap** : `PLAN/07-roadmap.md`
-- **TODO actuel** : `TODO/2026-11-28_17-48-08_sprint5-youtube-soundcloud.md`
+- **TODO actuel** : `TODO/2026-11-28_18-07-01_sprint7-meta-playlists.md`
 
 ---
 
 ## 🎯 Objectifs MVP (10 sprints)
 
 **Timeline** : 10 semaines
-**Statut** : 4/10 sprints complétés (40%)
+**Statut** : sprints 1-4 complets, 5-6 sans YouTube
 
 ### MVP inclut :
 
@@ -316,11 +316,11 @@ cd frontend && npm run build && npm start
 - ✅ Authentification Spotify (Sprint 2)
 - ✅ Playlists Spotify (Sprint 3)
 - ✅ Détail & Search (Sprint 4)
-- ⏳ YouTube + SoundCloud (Sprints 5-6)
+- ✅ SoundCloud (Sprints 5-6) · ⏸️ YouTube
 - ⏳ Meta-playlists (Sprints 7-8)
 - ⏳ Polish & Déploiement (Sprints 9-10)
 
 ---
 
-**Dernière mise à jour** : 2026-11-28 17:57:36
-**Prochaine révision** : Fin Sprint 4
+**Dernière mise à jour** : 2026-11-28 18:24:10
+**Prochaine révision** : Fin Sprint 7
