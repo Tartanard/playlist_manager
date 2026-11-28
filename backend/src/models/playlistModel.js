@@ -279,7 +279,7 @@ function search(userId, query, platform = null) {
 }
 
 /**
- * Delete tracks no playlist references anymore.
+ * Delete tracks no playlist (meta-playlists included) references anymore.
  * @returns {number} deleted rows
  */
 function deleteOrphanTracks(platform) {
@@ -287,6 +287,8 @@ function deleteOrphanTracks(platform) {
         .prepare(`
             DELETE FROM tracks
             WHERE platform = ? AND NOT EXISTS (SELECT 1 FROM playlist_tracks pt WHERE pt.track_id = tracks.id)
+              AND NOT EXISTS (SELECT 1 FROM meta_playlist_tracks m
+                              WHERE m.platform = tracks.platform AND m.external_id = tracks.external_id)
         `)
         .run(platform).changes;
 }
@@ -311,6 +313,7 @@ module.exports = {
     deleteOrphanTracks,
     getLastSync,
     formatPlaylist,
+    formatTrack,
     searchTerms,
     MAX_TRACK_RESULTS
 };

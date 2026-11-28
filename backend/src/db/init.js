@@ -163,6 +163,28 @@ function initDatabase() {
         )
     `);
 
+    // ---------------------------------------------------- Sprint 7 additions --
+
+    // Tracks of the meta-playlists (playlists.is_meta = 1). Only the platform and the track id:
+    // SoundCloud content must not be stored, so there is no foreign key to `tracks`.
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS meta_playlist_tracks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            playlist_id INTEGER NOT NULL,
+            platform TEXT NOT NULL,
+            external_id TEXT NOT NULL,
+            position INTEGER NOT NULL,
+            added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
+            UNIQUE(playlist_id, platform, external_id)
+        )
+    `);
+
+    db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_meta_playlist_tracks_track
+        ON meta_playlist_tracks(platform, external_id)
+    `);
+
     console.log('[DB] Database initialized successfully!');
 }
 

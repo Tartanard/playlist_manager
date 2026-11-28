@@ -5,6 +5,7 @@ const errorHandler = require('./middleware/errorHandler');
 // Routes
 const spotifyRoutes = require('./routes/spotify');
 const playlistRoutes = require('./routes/playlists');
+const metaPlaylistRoutes = require('./routes/metaPlaylists');
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.get('/health', (req, res) => {
 // API Routes
 app.use('/api/auth/spotify', spotifyRoutes);
 app.use('/api/playlists', playlistRoutes);
+app.use('/api/meta-playlists', metaPlaylistRoutes);
 
 // 404 handler
 app.use((req, res) => {

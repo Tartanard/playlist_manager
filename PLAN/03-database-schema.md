@@ -185,6 +185,26 @@ CREATE TABLE soundcloud_sources (
 );
 ```
 
+### Meta-playlists : `meta_playlist_tracks`
+
+Une meta-playlist est une ligne de `playlists` (`platform = 'meta'`, `is_meta = 1`, `external_id` NULL ;
+identifiant public = `playlists.id`). Ses morceaux ne passent pas par `playlist_tracks` : seule la référence
+(plateforme + identifiant) est enregistrée, sans clé étrangère vers `tracks`, pour ne stocker aucun contenu
+SoundCloud. La synchro Spotify conserve dans `tracks` les morceaux utilisés ici.
+
+```sql
+CREATE TABLE meta_playlist_tracks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    playlist_id INTEGER NOT NULL,
+    platform TEXT NOT NULL,      -- 'spotify' ou 'soundcloud'
+    external_id TEXT NOT NULL,
+    position INTEGER NOT NULL,   -- à partir de 0
+    added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
+    UNIQUE(playlist_id, platform, external_id)
+);
+```
+
 ---
 
 ## Vues utiles

@@ -299,6 +299,25 @@ function search(userId, terms) {
     return { playlists, tracks: [...found.values()] };
 }
 
+/**
+ * Tracks held in memory, by id. Waits for a list being loaded, but never starts a read.
+ * @param {string[]} ids
+ * @returns {Promise<{tracks: Map<string, Object>, loading: boolean}>} loading: tracks are still
+ *   being read, so a missing one may show up later
+ */
+async function lookup(userId, ids) {
+    await listings.get(userId)?.catch(() => {});
+    const state = states.get(userId);
+    const wanted = new Set(ids);
+    const tracks = new Map();
+    for (const entry of state?.entries.values() ?? []) {
+        for (const t of entry.tracks) {
+            if (wanted.has(t.externalId)) tracks.set(t.externalId, formatTrack(t));
+        }
+    }
+    return { tracks, loading: state?.loading ?? false };
+}
+
 /** At startup: read again the content of every stored link, without blocking the server */
 function preload() {
     for (const userId of sources.userIds()) {
@@ -313,5 +332,5 @@ function reset() {
 }
 
 module.exports = {
-    list, tracks, setProfile, removeProfile, addPlaylist, removePlaylist, search, preload, reset
+    list, tracks, setProfile, removeProfile, addPlaylist, removePlaylist, search, lookup, preload, reset
 };

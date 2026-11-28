@@ -174,10 +174,10 @@
 > relu à l'affichage et peut manquer.
 
 ### Backend
-- [ ] Endpoint POST `/meta-playlists` (créer)
-- [ ] Endpoint POST `/meta-playlists/:id/tracks` (ajouter track)
-- [ ] Validation : track existe dans DB
-- [ ] Gestion de l'ordre des tracks (position)
+- [x] Endpoint POST `/meta-playlists` (créer)
+- [x] Endpoint POST `/meta-playlists/:id/tracks` (ajouter track)
+- [x] Validation : track existe dans DB
+- [x] Gestion de l'ordre des tracks (position)
 
 ### Frontend
 - [ ] Page `/meta/create`
@@ -189,16 +189,16 @@
 - [ ] Bouton "Save"
 
 ### Tests
-- [ ] Ajout de tracks de différentes plateformes
-- [ ] Validation des duplicatas
+- [x] Ajout de tracks de différentes plateformes
+- [x] Validation des duplicatas
 
 ---
 
 ## Sprint 8 : Meta-playlists - Gestion (Semaine 8)
 
 ### Backend
-- [ ] Endpoint GET `/meta-playlists` (liste)
-- [ ] Endpoint GET `/meta-playlists/:id` (détail)
+- [x] Endpoint GET `/meta-playlists` (liste)
+- [x] Endpoint GET `/meta-playlists/:id` (détail)
 - [ ] Endpoint PUT `/meta-playlists/:id` (modifier)
 - [ ] Endpoint DELETE `/meta-playlists/:id/tracks/:trackId` (retirer track)
 - [ ] Endpoint PUT `/meta-playlists/:id/reorder` (réorganiser)
