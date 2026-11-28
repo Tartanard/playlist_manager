@@ -1,0 +1,301 @@
+# Roadmap de développement
+
+## Sprint 1 : Setup & Infrastructure (Semaine 1)
+
+### Backend
+- [x] Initialiser projet Node.js/Express
+- [ ] Configurer SQLite avec better-sqlite3
+- [ ] Créer migrations pour tables users, oauth_tokens, playlists, tracks, playlist_tracks
+- [ ] Setup variables d'environnement (.env)
+- [ ] Configurer CORS
+- [ ] Middleware de gestion d'erreurs
+- [ ] Utilitaire de chiffrement (crypto)
+
+### Frontend
+- [ ] Initialiser projet Next.js (App Router)
+- [ ] Configurer NextAuth.js
+- [ ] Setup Tailwind CSS ou UI library (shadcn/ui)
+- [ ] Composants de base (Button, Card, Input)
+- [ ] Layout principal avec navigation
+
+### DevOps
+- [ ] Scripts npm pour dev (concurrently backend + frontend)
+- [ ] ESLint + Prettier
+- [ ] Git hooks (husky)
+- [ ] README avec instructions de setup
+
+---
+
+## Sprint 2 : Authentification Spotify (Semaine 2)
+
+### Backend
+- [ ] Créer application Spotify Developer Dashboard
+- [ ] Endpoint `/auth/spotify/login` (génère URL OAuth + PKCE)
+- [ ] Endpoint `/auth/spotify/callback` (échange code pour tokens)
+- [ ] Service SpotifyService.authenticate()
+- [ ] Stockage chiffré des tokens dans DB
+- [ ] Tests avec Postman
+
+### Frontend
+- [ ] Page d'accueil avec bouton "Connect Spotify"
+- [ ] API Route Next.js `/api/auth/spotify/login`
+- [ ] API Route Next.js `/api/auth/spotify/callback`
+- [ ] Gestion de session avec NextAuth
+- [ ] Affichage du statut de connexion
+- [ ] Redirection vers dashboard après connexion
+
+### Tests
+- [ ] Test du flux OAuth complet
+- [ ] Test de rafraîchissement du token
+- [ ] Test de déconnexion
+
+---
+
+## Sprint 3 : Récupération playlists Spotify (Semaine 3)
+
+### Backend
+- [x] SpotifyService.getUserPlaylists()
+- [x] SpotifyService.getPlaylistItems(playlistId) (`/items`, API 2026)
+- [x] Pagination automatique (boucle sur `next`)
+- [x] Endpoint `/playlists/spotify` (GET)
+- [x] Endpoint `/playlists/spotify/:id/tracks` (GET)
+- [x] Cache en DB (last_synced_at)
+- [x] Gestion des rate limits
+
+### Frontend
+- [x] Page `/dashboard` avec liste des playlists
+- [x] Composant PlaylistCard
+- [x] Appel API `/api/playlists/spotify`
+- [x] Loading states
+- [x] Empty states (aucune playlist)
+- [x] Bouton "Refresh" pour forcer la sync
+
+### Tests
+- [x] Récupération de 100+ playlists (pagination)
+- [x] Gestion des playlists vides
+- [x] Gestion des erreurs API Spotify
+
+---
+
+## Sprint 4 : Détail playlist & Search (Semaine 4)
+
+### Backend
+- [x] Détail playlist : route existante `/playlists/spotify/:id/tracks` réutilisée
+- [x] Inclure les tracks dans la réponse
+- [x] Endpoint `/playlists/search?q=` (GET)
+
+### Frontend
+- [x] Page `/playlists/[id]` - détail playlist
+- [x] Composant TrackList
+- [x] Composant TrackItem (sans preview : non fiable en 2026)
+- [x] Barre de recherche dans le dashboard
+- [x] Filtres par plateforme
+- [x] Tri (nom, date, nombre de tracks)
+
+### Tests
+- [x] Affichage de 500+ tracks (virtualisation avec react-window)
+- [x] Recherche avec accents/caractères spéciaux
+
+---
+
+## Sprint 5 : Authentification YouTube + SoundCloud Setup (Semaine 5)
+
+### Backend - YouTube
+- [ ] Créer projet Google Cloud Console
+- [ ] Activer YouTube Data API v3
+- [ ] Endpoint `/auth/youtube/login`
+- [ ] Endpoint `/auth/youtube/callback`
+- [ ] Service YouTubeService.authenticate()
+- [ ] Stockage tokens YouTube
+
+### Backend - SoundCloud
+- [ ] Installer `soundcloud-core` (npm install soundcloud-core)
+- [ ] Créer SoundCloudService avec stratégie hybride
+- [ ] Endpoint `/api/soundcloud/playlist?url=` (GET)
+- [ ] Endpoint `/api/soundcloud/track?url=` (GET)
+- [ ] Implémenter cache (15 min TTL)
+- [ ] Fallback Widget/oEmbed API
+
+### Frontend
+- [ ] Bouton "Connect YouTube" sur la page d'accueil
+- [ ] API Routes Next.js pour YouTube OAuth
+- [ ] Affichage statut connexion YouTube
+- [ ] Composant SoundCloudImport (import par URL)
+- [ ] Helper soundcloud-widget.ts (Widget API)
+
+### Tests
+- [ ] Flux OAuth YouTube complet
+- [ ] Gestion du refresh_token (offline access)
+- [ ] Import playlist SoundCloud via soundcloud-core
+- [ ] Fallback vers Widget API si échec
+
+---
+
+## Sprint 6 : Récupération playlists YouTube + SoundCloud (Semaine 6)
+
+### Backend - YouTube
+- [ ] YouTubeService.getUserPlaylists()
+- [ ] YouTubeService.getPlaylistVideos(playlistId)
+- [ ] Parsing de la durée ISO 8601 (PT4M33S → 273000ms)
+- [ ] Extraction artiste/titre depuis video.title
+- [ ] Endpoint `/playlists/youtube` (GET)
+- [ ] Endpoint `/playlists/youtube/:id/tracks` (GET)
+- [ ] Gestion du quota API YouTube (logging)
+
+### Backend - SoundCloud
+- [ ] Stockage playlists SoundCloud en DB
+- [ ] Gestion des tracks SoundCloud (même table que Spotify/YouTube)
+- [ ] Endpoint POST `/playlists/import-soundcloud` (sauvegarde en DB)
+- [ ] Rate limiting (10 req/min par utilisateur)
+
+### Frontend
+- [ ] Intégration playlists YouTube dans le dashboard
+- [ ] Intégration playlists SoundCloud dans le dashboard
+- [ ] Badge visuel Spotify vs YouTube vs SoundCloud
+- [ ] Tri/filtre par plateforme (3 plateformes)
+- [ ] Gestion Widget API pour extraction tracks (si method=widget)
+
+### Tests
+- [ ] Parsing correct titre/artiste YouTube
+- [ ] Gestion des quotas YouTube (warning si proche limite)
+- [ ] Import SoundCloud via unofficial API
+- [ ] Import SoundCloud via Widget API (fallback)
+- [ ] Cache SoundCloud (vérifier TTL 15min)
+
+---
+
+## Sprint 7 : Meta-playlists - Création (Semaine 7)
+
+### Backend
+- [ ] Endpoint POST `/meta-playlists` (créer)
+- [ ] Endpoint POST `/meta-playlists/:id/tracks` (ajouter track)
+- [ ] Validation : track existe dans DB
+- [ ] Gestion de l'ordre des tracks (position)
+
+### Frontend
+- [ ] Page `/meta/create`
+- [ ] Formulaire nom/description
+- [ ] Search bar pour trouver des tracks
+- [ ] Résultats de recherche cross-platform
+- [ ] Bouton "Add to Meta Playlist"
+- [ ] Prévisualisation en temps réel
+- [ ] Bouton "Save"
+
+### Tests
+- [ ] Ajout de tracks de différentes plateformes
+- [ ] Validation des duplicatas
+
+---
+
+## Sprint 8 : Meta-playlists - Gestion (Semaine 8)
+
+### Backend
+- [ ] Endpoint GET `/meta-playlists` (liste)
+- [ ] Endpoint GET `/meta-playlists/:id` (détail)
+- [ ] Endpoint PUT `/meta-playlists/:id` (modifier)
+- [ ] Endpoint DELETE `/meta-playlists/:id/tracks/:trackId` (retirer track)
+- [ ] Endpoint PUT `/meta-playlists/:id/reorder` (réorganiser)
+- [ ] Endpoint DELETE `/meta-playlists/:id` (supprimer)
+
+### Frontend
+- [ ] Affichage meta-playlists dans dashboard (badge [Meta])
+- [ ] Page `/meta/[id]/edit`
+- [ ] Drag & drop pour réorganiser tracks (dnd-kit)
+- [ ] Bouton "Delete Track"
+- [ ] Modal de confirmation de suppression
+
+### Tests
+- [ ] Réorganisation de 100+ tracks
+- [ ] Suppression avec rollback
+
+---
+
+## Sprint 9 : Polish & UX (Semaine 9)
+
+### Frontend
+- [ ] Animations (Framer Motion)
+- [ ] Dark mode
+- [ ] Responsive design (mobile)
+- [ ] Skeleton loaders
+- [ ] Error boundaries
+- [ ] Toast notifications (sonner)
+- [ ] Optimistic updates
+
+### Backend
+- [ ] Logging structuré (winston)
+- [ ] Health check endpoint `/health`
+- [ ] Rate limiting par user
+
+### Tests
+- [ ] Tests E2E avec Playwright
+- [ ] Performance testing (Lighthouse)
+
+---
+
+## Sprint 10 : Déploiement MVP (Semaine 10)
+
+### Infrastructure
+- [ ] Dockerfile backend
+- [ ] Dockerfile frontend
+- [ ] Docker Compose
+- [ ] Variables d'environnement production
+- [ ] SSL/TLS (Let's Encrypt)
+
+### Déploiement
+- [ ] Backend sur Railway / Render / Fly.io
+- [ ] Frontend sur Vercel / Netlify
+- [ ] Base de données SQLite (ou migration vers PostgreSQL)
+- [ ] Backup automatique DB
+- [ ] Monitoring (Sentry)
+
+### Documentation
+- [ ] README utilisateur
+- [ ] Guide de déploiement
+- [ ] API documentation (Swagger)
+
+---
+
+## Backlog Phase 2 (Post-MVP)
+
+### SoundCloud Avancé
+- [ ] Migration vers soundcloud-api-ts si accès API officielle obtenu
+- [ ] Support des playlists privées SoundCloud (OAuth)
+- [ ] Synchronisation automatique des likes SoundCloud
+
+### Téléchargement (légal)
+- [ ] Export de liens M3U
+- [ ] Offline mode (PWA)
+- [ ] Support des playlists Spotify offline (via API Connect)
+
+### Synchronisation
+- [ ] Setup BullMQ ou node-cron
+- [ ] Job de sync likes Spotify
+- [ ] Job de sync likes YouTube
+- [ ] Job de sync likes SoundCloud (si OAuth implémenté)
+- [ ] Notifications
+
+### Analytics
+- [ ] Statistiques d'écoute
+- [ ] Top artistes/morceaux
+- [ ] Graphiques de tendances
+
+---
+
+## Timeline résumée
+
+| Sprint | Semaine | Focus                            | Livrables                       |
+|--------|---------|----------------------------------|---------------------------------|
+| 1      | 1       | Setup infrastructure             | Backend + Frontend initialisé    |
+| 2      | 2       | Auth Spotify                     | Connexion Spotify OK            |
+| 3      | 3       | Playlists Spotify                | Dashboard playlists             |
+| 4      | 4       | Détail & Search                  | Navigation complète             |
+| 5      | 5       | Auth YouTube + SoundCloud setup  | YouTube OK + SoundCloud import  |
+| 6      | 6       | Playlists YouTube + SoundCloud   | **3 plateformes fonctionnelles** |
+| 7      | 7       | Meta-playlists create            | Création meta-playlists         |
+| 8      | 8       | Meta-playlists manage            | CRUD complet meta               |
+| 9      | 9       | Polish UX                        | App production-ready            |
+| 10     | 10      | Déploiement                      | **MVP EN LIGNE** 🎉             |
+
+**Estimation totale** : 10 semaines pour un MVP complet et déployé
+
+**Note** : SoundCloud est maintenant inclus dans le MVP (Sprint 5-6) grâce à l'approche hybride soundcloud-core + Widget API.

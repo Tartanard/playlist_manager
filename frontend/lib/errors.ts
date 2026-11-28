@@ -1,0 +1,26 @@
+import type { ApiError } from "@/types/playlist";
+
+export type PlaylistsError = { code: string; message: string };
+
+export const networkError: PlaylistsError = {
+  code: "network",
+  message: "Network error. Please check your connection and try again.",
+};
+
+/** Turn a failed BFF response into what the user should read. */
+export function errorFor(status: number, body: ApiError, fallback: string): PlaylistsError {
+  const code = body.code ?? (status === 401 ? "not_connected" : "unknown");
+  if (status === 401) {
+    return { code: "reauth", message: "Your Spotify connection expired or was revoked. Please reconnect Spotify." };
+  }
+  if (status === 429) {
+    const wait = body.retryAfter ? ` Try again in ${Math.ceil(body.retryAfter / 60)} min.` : " Try again in a moment.";
+    return {
+      code,
+      message: (code === "quota_exceeded" ? "The Spotify API quota is exhausted." : "Spotify is rate limiting us.") + wait,
+    };
+  }
+  if (code === "playlist_not_found") return { code, message: "This playlist was not found in your library." };
+  if (code === "backend_unreachable") return { code, message: "The server is unreachable. Is the backend running?" };
+  return { code, message: fallback };
+}

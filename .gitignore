@@ -1,0 +1,18 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# database and logs
+*.db
+*.db-*
+logs/
+
+# dependencies and build output
+node_modules/
+.next/
+coverage/
+
+# local tool settings
+.claude/settings.local.json
+.DS_Store

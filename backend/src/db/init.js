@@ -1,0 +1,160 @@
+const db = require('../config/database');
+
+function initDatabase() {
+    console.log('[DB] Initializing database...');
+
+    // Create users table
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            email TEXT UNIQUE,
+            username TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+
+    // Create oauth_tokens table
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS oauth_tokens (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            platform TEXT NOT NULL,
+            access_token TEXT NOT NULL,
+            refresh_token TEXT,
+            expires_at DATETIME,
+            scope TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            UNIQUE(user_id, platform)
+        )
+    `);
+
+    // Create playlists table
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS playlists (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            platform TEXT NOT NULL,
+            external_id TEXT,
+            name TEXT NOT NULL,
+            description TEXT,
+            image_url TEXT,
+            is_meta BOOLEAN DEFAULT 0,
+            track_count INTEGER DEFAULT 0,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            last_synced_at DATETIME,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            UNIQUE(user_id, platform, external_id)
+        )
+    `);
+
+    // Create indexes for playlists
+    db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_playlists_user_platform
+        ON playlists(user_id, platform)
+    `);
+
+    db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_playlists_is_meta
+        ON playlists(is_meta)
+    `);
+
+    // Create tracks table
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS tracks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            platform TEXT NOT NULL,
+            external_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            artist TEXT NOT NULL,
+            album TEXT,
+            duration_ms INTEGER,
+            image_url TEXT,
+            external_url TEXT,
+            isrc TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(platform, external_id)
+        )
+    `);
+
+    // Create indexes for tracks
+    db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_tracks_platform_external
+        ON tracks(platform, external_id)
+    `);
+
+    db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_tracks_isrc
+        ON tracks(isrc)
+    `);
+
+    // Create playlist_tracks junction table
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS playlist_tracks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            playlist_id INTEGER NOT NULL,
+            track_id INTEGER NOT NULL,
+            position INTEGER,
+            added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
+            FOREIGN KEY (track_id) REFERENCES tracks(id) ON DELETE CASCADE,
+            UNIQUE(playlist_id, track_id)
+        )
+    `);
+
+    // Create indexes for playlist_tracks
+    db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_playlist_tracks_playlist
+        ON playlist_tracks(playlist_id)
+    `);
+
+    db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_playlist_tracks_track
+        ON playlist_tracks(track_id)
+    `);
+
+    // ---------------------------------------------------- Sprint 3 additions --
+
+    // Extra playlist metadata (added with ALTER TABLE so existing databases are migrated)
+    addColumnIfMissing('playlists', 'owner_name', 'TEXT');
+    addColumnIfMissing('playlists', 'is_owner', 'BOOLEAN DEFAULT 0');
+    addColumnIfMissing('playlists', 'collaborative', 'BOOLEAN DEFAULT 0');
+    addColumnIfMissing('playlists', 'external_url', 'TEXT');
+    // Spotify snapshot_id: tracks are re-fetched only when it changed
+    addColumnIfMissing('playlists', 'snapshot_id', 'TEXT');
+    // 1 = content readable, 0 = not readable (Spotify Dev Mode: followed playlists), NULL = unknown
+    addColumnIfMissing('playlists', 'items_accessible', 'BOOLEAN');
+    addColumnIfMissing('playlists', 'tracks_synced_at', 'DATETIME');
+
+    // When each platform was last synced for a user (also when the user has no playlist)
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS platform_syncs (
+            user_id INTEGER NOT NULL,
+            platform TEXT NOT NULL,
+            last_synced_at DATETIME NOT NULL,
+            PRIMARY KEY (user_id, platform),
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    `);
+
+    // ---------------------------------------------------- Sprint 4 additions --
+
+    // Accounts are identified by the Spotify user id (an email can change). NULL on accounts
+    // created before: filled at their next login. (UNIQUE ignores NULLs in SQLite.)
+    addColumnIfMissing('users', 'spotify_id', 'TEXT');
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_spotify_id ON users(spotify_id)');
+
+    console.log('[DB] Database initialized successfully!');
+}
+
+function addColumnIfMissing(table, column, definition) {
+    const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+    if (!columns.some((c) => c.name === column)) {
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+}
+
+module.exports = { initDatabase };

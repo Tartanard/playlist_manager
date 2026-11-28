@@ -1,0 +1,58 @@
+import Link from "next/link";
+import type { Track } from "@/types/playlist";
+
+function formatDuration(ms: number | null) {
+  if (ms === null) return "";
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+type Props = {
+  track: Track;
+  /** position in the playlist, starting at 1 */
+  number?: number;
+  /** search results: the playlists containing the track */
+  playlists?: { id: string; name: string }[];
+};
+
+/** One track row, 56px high (TrackList relies on it). No audio preview: Spotify no longer provides it reliably. */
+export function TrackItem({ track, number, playlists }: Props) {
+  return (
+    <div className="flex h-14 items-center gap-3 border-b border-foreground/10 px-2">
+      {number !== undefined && <span className="w-10 shrink-0 text-right text-sm text-foreground/50">{number}</span>}
+      {track.imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={track.imageUrl} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded object-cover" />
+      ) : (
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-foreground/10" aria-hidden="true">
+          ♪
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium" title={track.title}>
+          {track.externalUrl ? (
+            <a href={track.externalUrl} target="_blank" rel="noreferrer" className="hover:underline">
+              {track.title}
+            </a>
+          ) : (
+            track.title
+          )}
+        </p>
+        <p className="truncate text-sm text-foreground/60">
+          {track.artist}
+          {playlists && " · in "}
+          {playlists?.map((p, i) => (
+            <span key={p.id}>
+              {i > 0 && ", "}
+              <Link href={`/playlists/${encodeURIComponent(p.id)}`} className="underline">
+                {p.name}
+              </Link>
+            </span>
+          ))}
+        </p>
+      </div>
+      {!playlists && <p className="hidden w-1/4 truncate text-sm text-foreground/60 md:block">{track.album}</p>}
+      <span className="shrink-0 text-sm tabular-nums text-foreground/60">{formatDuration(track.durationMs)}</span>
+    </div>
+  );
+}
