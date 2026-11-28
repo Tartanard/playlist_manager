@@ -1,6 +1,6 @@
 # 📊 PROJECT STATUS - Playlist Finder
 
-**Dernière mise à jour** : 2026-11-28 18:28:21
+**Dernière mise à jour** : 2026-11-28 18:31:04
 
 ---
 
@@ -10,7 +10,7 @@
 |-----------|--------|
 | Nom du projet | Playlist Finder |
 | Version | 0.1.0 (MVP en cours) |
-| Sprint actuel | Sprint 7 🟡 (backend fait, frontend à faire) |
+| Sprint actuel | Sprint 7 🟡 (code fait, à essayer avec le vrai compte) |
 | Statut global | 🟢 En développement |
 | Plateformes cibles | Spotify, SoundCloud (YouTube mis de côté) |
 | Stack | Node.js, Express, SQLite, Next.js, TypeScript |
@@ -26,7 +26,7 @@ Sprint 3  ████████████████████ 100% ✅
 Sprint 4  ████████████████████ 100% ✅
 Sprint 5  ████████████████████ SoundCloud ✅ (YouTube ⏸️)
 Sprint 6  ████████████████████ SoundCloud ✅ (YouTube ⏸️)
-Sprint 7  ██████████░░░░░░░░░░  Backend ✅ / Frontend ⏳
+Sprint 7  ████████████████████  Code ✅ / essai réel ⏳
 Sprint 8  ░░░░░░░░░░░░░░░░░░░░   0% ⏳
 Sprint 9  ░░░░░░░░░░░░░░░░░░░░   0% ⏳
 Sprint 10 ░░░░░░░░░░░░░░░░░░░░   0% ⏳
@@ -212,7 +212,8 @@ playlist_finder/
 
 ### Immédiat
 
-1. Sprint 7 : routes BFF et page `/meta/create`
+1. Sprint 7 : essayer les meta-playlists avec le vrai compte
+2. Sprint 8 : modifier, réorganiser, supprimer
 
 ### Long terme (Sprints 7-10)
 
@@ -322,5 +323,5 @@ cd frontend && npm run build && npm start
 
 ---
 
-**Dernière mise à jour** : 2026-11-28 18:28:21
+**Dernière mise à jour** : 2026-11-28 18:31:04
 **Prochaine révision** : Fin Sprint 7

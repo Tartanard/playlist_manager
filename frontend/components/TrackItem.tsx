@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { playlistHref } from "@/lib/platforms";
+import { platformNames, playlistHref } from "@/lib/platforms";
 import type { Track } from "@/types/playlist";
 
 function formatDuration(ms: number | null) {
@@ -14,10 +15,14 @@ type Props = {
   number?: number;
   /** search results: the playlists containing the track */
   playlists?: { id: string; name: string }[];
+  /** name the platform of the track (lists mixing platforms) */
+  showPlatform?: boolean;
+  /** button at the end of the row */
+  children?: ReactNode;
 };
 
 /** One track row, 56px high (TrackList relies on it). No audio preview: Spotify no longer provides it reliably. */
-export function TrackItem({ track, number, playlists }: Props) {
+export function TrackItem({ track, number, playlists, showPlatform, children }: Props) {
   return (
     <div className="flex h-14 items-center gap-3 border-b border-foreground/10 px-2">
       {number !== undefined && <span className="w-10 shrink-0 text-right text-sm text-foreground/50">{number}</span>}
@@ -53,7 +58,13 @@ export function TrackItem({ track, number, playlists }: Props) {
         </p>
       </div>
       {!playlists && <p className="hidden w-1/4 truncate text-sm text-foreground/60 md:block">{track.album}</p>}
-      <span className="shrink-0 text-sm tabular-nums text-foreground/60">{formatDuration(track.durationMs)}</span>
+      {showPlatform && (
+        <span className="shrink-0 rounded-full bg-foreground/10 px-2 py-0.5 text-xs">{platformNames[track.platform]}</span>
+      )}
+      <span className={`shrink-0 text-sm tabular-nums text-foreground/60 ${showPlatform ? "hidden sm:inline" : ""}`}>
+        {formatDuration(track.durationMs)}
+      </span>
+      {children}
     </div>
   );
 }

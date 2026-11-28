@@ -180,13 +180,13 @@
 - [x] Gestion de l'ordre des tracks (position)
 
 ### Frontend
-- [ ] Page `/meta/create`
-- [ ] Formulaire nom/description
-- [ ] Search bar pour trouver des tracks
-- [ ] Résultats de recherche cross-platform
-- [ ] Bouton "Add to Meta Playlist"
-- [ ] Prévisualisation en temps réel
-- [ ] Bouton "Save"
+- [x] Page `/meta/create`
+- [x] Formulaire nom/description
+- [x] Search bar pour trouver des tracks
+- [x] Résultats de recherche cross-platform
+- [x] Bouton "Add to Meta Playlist"
+- [x] Prévisualisation en temps réel
+- [x] Bouton "Save"
 
 ### Tests
 - [x] Ajout de tracks de différentes plateformes

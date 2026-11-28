@@ -34,6 +34,18 @@ export async function proxy(
   return response;
 }
 
+/**
+ * Forward a JSON body. Only JSON is accepted: another site cannot send it with our cookie
+ * without a CORS preflight.
+ */
+export async function proxyJsonPost(request: NextRequest, path: string) {
+  if (!request.headers.get("content-type")?.startsWith("application/json")) {
+    return NextResponse.json({ error: "JSON body expected", code: "invalid_request" }, { status: 415 });
+  }
+  const body: unknown = await request.json().catch(() => null);
+  return proxy(request, path, { method: "POST", body: body ?? {} });
+}
+
 export function proxyGet(request: NextRequest, path: string, allowedQuery: string[] = []) {
   return proxy(request, path, { allowedQuery });
 }

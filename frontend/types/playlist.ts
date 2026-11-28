@@ -63,6 +63,28 @@ export interface PlaylistsResponse {
   synced: boolean;
 }
 
+export interface MetaPlaylist {
+  id: string;
+  platform: "meta";
+  name: string;
+  description: string | null;
+  trackCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MetaPlaylistResponse {
+  playlist: MetaPlaylist;
+  /** available false: the content cannot be read any more, only the reference is left */
+  tracks: (Omit<Track, "title" | "artist"> & {
+    title: string | null;
+    artist: string | null;
+    position: number;
+    available: boolean;
+  })[];
+  soundcloudLoading: boolean;
+}
+
 export interface ApiError {
   error?: string;
   code?: string;

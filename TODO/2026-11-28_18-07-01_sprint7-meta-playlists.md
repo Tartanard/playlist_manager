@@ -17,10 +17,12 @@
 ## 📋 Sprint 7
 - [x] Backend : créer une meta-playlist, ajouter des morceaux, ordre, doublons
 - [x] Backend (avancé du Sprint 8) : liste et détail des meta-playlists
-- [ ] Routes BFF `/api/meta-playlists`
+- [x] Routes BFF `/api/meta-playlists`
 - [x] Morceaux SoundCloud dans une meta-playlist : n'enregistrer que l'identifiant et la provenance
   (pas de contenu en base ; titre relu à l'affichage, peut manquer)
-- [ ] Frontend : page `/meta/create`, recherche multi-plateformes, « Add to Meta Playlist »
+- [x] Frontend : page `/meta/create`, recherche multi-plateformes, « Add to Meta Playlist »
+- [x] Page `/meta/[id]` en lecture seule et liste sur le dashboard (avancé du Sprint 8)
+- [ ] Essai avec le vrai compte, puis passage en DONE
 
 ## ⏸️ Mis de côté
 - YouTube (Sprints 5-6)

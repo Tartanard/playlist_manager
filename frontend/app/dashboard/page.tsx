@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { TrackItem } from "@/components/TrackItem";
 import { SoundCloudPanel } from "@/components/SoundCloudPanel";
+import { MetaPlaylists } from "@/components/MetaPlaylists";
 import { PlaylistCard, PlaylistCardSkeleton } from "@/components/PlaylistCard";
 import { useSpotifyAuth } from "@/hooks/useSpotifyAuth";
 import { useSpotifyPlaylists } from "@/hooks/useSpotifyPlaylists";
@@ -88,6 +89,8 @@ export default function DashboardPage() {
       {soundcloud.error && <ErrorBanner error={soundcloud.error} onRetry={soundcloud.retry} />}
 
       <SoundCloudPanel soundcloud={soundcloud} disabled={!authenticated} />
+
+      <MetaPlaylists enabled={authenticated} />
 
       {playlists.length > 0 && (
         <div className="flex flex-wrap gap-3">
