@@ -14,4 +14,4 @@ Les playlists visées sont les sets (meta-playlists) : rien n'est envoyé sur le
 - [ ] Tests (`./quick_start.sh test` et `e2e`)
 - [ ] Essai réel avec un set mêlant fichiers locaux et morceaux Spotify
 
-Lecture dans un set : voir le [Sprint 13](2026-11-29_21-44-18_sprint13-lecteur-audio.md).
+Lecture dans un set : voir le [Sprint 13](../DONE/2026-11-29_21-44-18_sprint13-lecteur-audio.md).

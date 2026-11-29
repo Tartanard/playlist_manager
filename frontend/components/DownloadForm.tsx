@@ -25,12 +25,15 @@ export function DownloadForm({ onSubmit, disabled }: Props) {
   const [error, setError] = useState<PlaylistsError | null>(null);
   // only a link with list= names a playlist
   const hasList = /[?&]list=[^&#]/.test(url);
+  // a /playlist link has no video of its own: the backend always takes the whole list
+  const listOnly = hasList && /^\s*https?:\/\/[^/?#]+\/playlist\?/i.test(url);
+  const playlist = listOnly || (hasList && wholePlaylist);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const refused = await onSubmit({ url: url.trim(), format, playlist: hasList && wholePlaylist });
+    const refused = await onSubmit({ url: url.trim(), format, playlist });
     setBusy(false);
     if (refused) setError(refused);
     else {
@@ -69,16 +72,22 @@ export function DownloadForm({ onSubmit, disabled }: Props) {
           <label className={`flex items-center gap-2 ${hasList ? "" : "text-muted"}`}>
             <input
               type="checkbox"
-              checked={hasList && wholePlaylist}
+              checked={playlist}
               onChange={(e) => setWholePlaylist(e.target.checked)}
-              disabled={!hasList}
+              disabled={!hasList || listOnly}
               aria-describedby="playlist-hint"
               className="accent-accent"
             />
             Download the whole playlist
           </label>
           <p id="playlist-hint" className="mt-1 text-muted">
-            Available when the link contains <code>list=</code>.
+            {listOnly ? (
+              "This is a playlist link: all its videos will be downloaded (200 at most)."
+            ) : (
+              <>
+                Available when the link contains <code>list=</code>.
+              </>
+            )}
           </p>
         </div>
 

@@ -35,3 +35,27 @@ export async function backendFetch<T = unknown>(
     return { ok: false, status: 502, data: { error: "Backend unreachable", code: "backend_unreachable" } };
   }
 }
+
+/**
+ * Same, for a file: the body is not read, so that it can be streamed to the browser.
+ * null when the backend cannot be called.
+ */
+export async function backendStream(
+  path: string,
+  { userId, query = {}, range, signal }: { userId: string; query?: Record<string, string>; range?: string | null; signal?: AbortSignal },
+): Promise<Response | null> {
+  const secret = process.env.INTERNAL_API_SECRET;
+  if (!secret) return null;
+
+  const url = new URL(path, BACKEND_URL);
+  for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
+
+  const headers: Record<string, string> = { "x-internal-secret": secret, "x-user-id": userId };
+  if (range) headers.Range = range;
+
+  try {
+    return await fetch(url, { headers, signal, cache: "no-store" });
+  } catch {
+    return null;
+  }
+}

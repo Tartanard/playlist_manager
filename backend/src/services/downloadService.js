@@ -30,14 +30,13 @@ const MAX_UNFINISHED = 20; // per user
 const MAX_FINISHED = 50; // per user
 
 const settings = {
-    idleTimeoutMs: 10 * 60 * 1000, // yt-dlp prints nothing: it hangs
+    idleTimeoutMs: 10 * 60 * 1000, // yt-dlp prints and writes nothing: it hangs
     killGraceMs: 5000, // between SIGTERM and SIGKILL
     shutdownGraceMs: 2000
 };
 
 const jobsByUser = new Map(); // userId -> records, oldest first
 const queue = []; // records waiting, all users
-const partialCopies = new Set(); // files of DOWNLOAD_DIR being written
 let current = null; // { record, staging, finished: Promise }
 let stopping = false;
 
@@ -56,6 +55,23 @@ function downloadDirectory() {
 
 const view = ({ job }) => ({ ...job, files: [...job.files] });
 
+const isAudio = (name) => FORMATS.includes(path.extname(name).slice(1).toLowerCase());
+const fileNotFound = () => new DownloadError('File not found', 404, 'file_not_found');
+
+/**
+ * An audio file at the root of the download folder, the only files that can be listened to:
+ * no path, no link to somewhere else.
+ * @returns {Promise<{directory: string, name: string}>}
+ */
+async function findFile(name) {
+    const directory = downloadDirectory();
+    if (directory && typeof name === 'string' && name === path.basename(name) && !name.includes('\0') && isAudio(name)) {
+        const stats = await fs.promises.lstat(path.join(directory, name)).catch(() => null);
+        if (stats?.isFile()) return { directory, name };
+    }
+    throw fileNotFound();
+}
+
 /**
  * Audio files at the root of the download folder, most recently modified first.
  * @returns {Promise<Array<{name: string, size: number, modifiedAt: string}>|null>} null: unreadable folder
@@ -72,8 +88,7 @@ async function listFiles(directory) {
 
     const files = await Promise.all(entries.map(async (entry) => {
         const file = path.join(directory, entry.name);
-        const format = path.extname(entry.name).slice(1).toLowerCase();
-        if (!entry.isFile() || !FORMATS.includes(format) || partialCopies.has(file)) return null;
+        if (!entry.isFile() || !isAudio(entry.name)) return null;
         try {
             const { size, mtime } = await fs.promises.stat(file);
             return { name: entry.name, size, modifiedAt: mtime.toISOString() };
@@ -186,35 +201,29 @@ function remove(userId, id) {
     return view(record);
 }
 
-/** Copy that fails (EEXIST) instead of overwriting, and without chmod (refused on some drives) */
-async function copyExclusive(source, destination) {
-    const handle = await fs.promises.open(destination, 'wx');
-    partialCopies.add(destination);
+async function exists(file) {
     try {
-        for await (const chunk of fs.createReadStream(source)) await handle.writeFile(chunk);
-        await handle.close();
+        await fs.promises.lstat(file);
+        return true;
     } catch (error) {
-        await handle.close().catch(() => {});
-        await fs.promises.rm(destination, { force: true }).catch(() => {});
+        if (error.code === 'ENOENT') return false;
         throw error;
-    } finally {
-        partialCopies.delete(destination);
     }
 }
 
-/** @returns {Promise<boolean>} false when the destination already exists (it is left untouched) */
+/**
+ * Never a copy: a file of the download folder is complete, even if the server is killed meanwhile.
+ * @returns {Promise<boolean>} false when the destination already exists (it is left untouched)
+ */
 async function moveWithoutOverwrite(source, destination) {
     try {
-        try {
-            await fs.promises.link(source, destination); // atomic, never overwrites
-        } catch (error) {
-            if (error.code === 'EEXIST') return false;
-            // hard links refused by the file system, or another device
-            await copyExclusive(source, destination);
-        }
+        await fs.promises.link(source, destination); // atomic, never overwrites
     } catch (error) {
         if (error.code === 'EEXIST') return false;
-        throw error;
+        // hard links refused by the file system: rename would overwrite, so look first
+        if (await exists(destination)) return false;
+        await fs.promises.rename(source, destination);
+        return true;
     }
     await fs.promises.unlink(source).catch(() => {}); // the staging folder is removed anyway
     return true;
@@ -397,7 +406,6 @@ async function shutdown() {
         record.process?.kill();
         fs.rmSync(staging, { recursive: true, force: true });
     }
-    for (const file of partialCopies) fs.rmSync(file, { force: true });
 }
 
 // last resort, when the process exits without shutdown()
@@ -414,6 +422,8 @@ async function reset() {
 
 module.exports = {
     DownloadError,
+    fileNotFound,
+    findFile,
     list,
     create,
     remove,

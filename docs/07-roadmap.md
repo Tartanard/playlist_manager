@@ -286,7 +286,7 @@
 
 ---
 
-## Phase DJ : retrouver et trier les sons (sprints 11 à 15)
+## Phase DJ : retrouver et trier les sons (sprints 11 à 17)
 
 ### Sprint 11 : style et structure
 - [x] Thème sombre par défaut, couleurs en variables, police Geist
@@ -297,11 +297,12 @@
 - [x] Backend : liens YouTube collés, m4a ou mp3, file d'attente, annulation
 - [x] Page « Downloads » : progression et dossier de destination
 - [x] Essai réel avec une de mes vidéos
-- [ ] Revue de code et de sécurité — reportée
+- [x] Revue de code et de sécurité — faite au Sprint 13
 
 ### Sprint 13 : lecteur audio
-- [ ] Revue de code et de sécurité du téléchargement (reportée au Sprint 12)
-- [ ] Écouter les fichiers téléchargés depuis la page « Downloads »
+- [x] Revue de code et de sécurité du téléchargement (reportée au Sprint 12)
+- [x] Écouter les fichiers téléchargés depuis la page « Downloads »
+- [x] Essai réel (m4a et mp3)
 
 ### Sprint 14 : sons téléchargés dans les sets
 - [ ] Identifiant des fichiers locaux, ajout aux sets, fichiers introuvables signalés

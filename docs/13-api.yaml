@@ -187,6 +187,16 @@ paths:
         "400": { description: invalid_url ou invalid_body }
         "409": { description: queue_full }
         "503": { description: downloads_not_configured }
+  /api/downloads/file:
+    get:
+      summary: "Audio d'un fichier m4a ou mp3 à la racine du dossier (en-tête Range accepté)"
+      parameters:
+        - { name: name, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: Fichier entier }
+        "206": { description: Partie demandée par Range }
+        "404": { description: file_not_found }
+        "416": { description: Range hors du fichier }
   /api/downloads/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
     delete:

@@ -37,11 +37,15 @@ Pour ses propres vidéos YouTube ou des contenus sous licence libre.
 1. « Downloads » : coller le lien d'une vidéo ou d'une playlist (200 éléments au plus)
 2. Choisir m4a (conseillé : pas de réencodage) ou mp3
 3. Pour toute une playlist à partir d'un lien de vidéo, cocher « Download the whole playlist »
+   (un lien de playlist prend toujours toute la playlist)
 
 Les fichiers arrivent dans le dossier affiché sur la page. Un fichier déjà présent n'est jamais écrasé. « Cancel »
 arrête un téléchargement ; « Remove » retire la ligne sans supprimer les fichiers. La liste « Your downloads »
 est vidée au redémarrage du serveur, mais « Files in the folder » affiche toujours les fichiers m4a et mp3
 du dossier (sans les sous-dossiers). Les vidéos privées ne sont pas accessibles.
+
+« Play » écoute un fichier de la liste ; le lecteur permet de mettre en pause, d'avancer et de régler le volume.
+Un seul son joue à la fois, et la lecture s'arrête quand on quitte la page.
 
 ## Apparence
 En bas de la barre à gauche : thème sombre (par défaut), clair ou celui du système.

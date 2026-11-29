@@ -19,9 +19,18 @@
 - [ ] Images Docker : le frontend et le backend ne redémarrent pas sur un healthcheck en échec
 
 ## Téléchargement (Sprint 12)
-- [ ] Revue de code et de sécurité (reportée à la clôture du sprint, le 2026-11-29) : prévue au Sprint 13
+- [x] Revue de code et de sécurité (faite au Sprint 13)
 - [ ] Docker : ajouter yt-dlp et ffmpeg, monter le dossier de destination
 - [ ] Vidéos privées (cookies du navigateur)
 - [ ] Historique des téléchargements conservé après redémarrage (liens et erreurs)
 - [x] Fichiers du dossier affichés après un redémarrage (bug corrigé le 2026-11-29)
 - [ ] Liste des fichiers relue à chaque poll (1 s) : à revoir si le dossier devient gros
+
+## Revue de code du téléchargement (Sprint 13, points mineurs)
+- [ ] Les dossiers `.incomplete/<id>` restent après un arrêt brutal ; `SIGUSR2` (nodemon) n'est pas géré
+- [ ] Après annulation d'une playlist, un fichier terminé pourrait manquer jusqu'au rechargement (bien moins
+  probable depuis qu'il n'y a plus de copie)
+- [ ] La carte d'une playlist prend le titre de la dernière vidéo
+- [ ] Champ du lien limité à 500 caractères (le backend en accepte 2048)
+- [ ] Barre latérale : nom et nombre de morceaux d'un set périmés après modification
+- [ ] Barre latérale sur téléphone : le menu se rouvre au retour sur la page

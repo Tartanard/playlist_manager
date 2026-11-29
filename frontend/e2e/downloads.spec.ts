@@ -1,4 +1,7 @@
 import type { Page } from "@playwright/test";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { expect, test } from "./fixtures";
 
 // yt-dlp is a fake (backend/tests/helpers/fake-ytdlp.js): "failfailfai" fails, "slowslowslo" hangs
@@ -49,6 +52,77 @@ test("a successful download shows its file, and can be removed from the list", a
   // the file is read from the folder: it stays without its job
   await page.reload();
   await expect(saved).toBeVisible();
+});
+
+test("a playlist link says that the whole playlist is downloaded", async ({ page }) => {
+  await page.goto("/downloads");
+  const whole = page.getByRole("checkbox", { name: "Download the whole playlist" });
+  await link(page).fill("https://www.youtube.com/playlist?list=PLabcdefghij");
+  await expect(whole).toBeChecked();
+  await expect(whole).toBeDisabled();
+  await expect(page.getByText("all its videos will be downloaded")).toBeVisible();
+  await link(page).fill(`${video("abcdefghijk")}&list=PLabcdefghij`);
+  await expect(whole).not.toBeChecked();
+  await expect(whole).toBeEnabled();
+});
+
+// the DOWNLOAD_DIR of playwright.config.ts
+const folderPath = path.join(tmpdir(), "playlist-finder-e2e-downloads");
+
+/** Ten seconds of a real sound (WAV, which Chromium reads whatever the extension says). */
+function tone() {
+  const rate = 8000;
+  const data = Buffer.alloc(rate * 10 * 2);
+  for (let i = 0; i < rate * 10; i++) data.writeInt16LE(Math.round(3000 * Math.sin((2 * Math.PI * 440 * i) / rate)), i * 2);
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + data.length, 4);
+  header.write("WAVEfmt ", 8);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM
+  header.writeUInt16LE(1, 22); // mono
+  header.writeUInt32LE(rate, 24);
+  header.writeUInt32LE(rate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(data.length, 40);
+  return Buffer.concat([header, data]);
+}
+
+test("a file of the folder can be played, moved in and paused; a missing one says so", async ({ page }) => {
+  mkdirSync(folderPath, { recursive: true });
+  const [first, second, gone] = ["Tone été #1.mp3", "Tone & 2.mp3", "Tone gone.mp3"];
+  for (const name of [first, second, gone]) writeFileSync(path.join(folderPath, name), tone());
+  try {
+    await page.goto("/downloads");
+    const player = page.getByLabel("Player");
+    const time = () => player.evaluate((a: HTMLAudioElement) => a.currentTime);
+    await expect(player).toBeHidden();
+
+    await page.getByRole("button", { name: `Play ${first}` }).click();
+    await expect(page.getByRole("button", { name: `Pause ${first}` })).toBeVisible();
+    await expect.poll(time).toBeGreaterThan(0);
+
+    await player.evaluate((a: HTMLAudioElement) => {
+      a.currentTime = 7;
+    });
+    await expect.poll(time).toBeGreaterThan(7);
+
+    // one sound at a time
+    await page.getByRole("button", { name: `Play ${second}` }).click();
+    await expect(page.getByRole("button", { name: `Pause ${second}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: `Play ${first}` })).toBeVisible();
+    await page.getByRole("button", { name: `Pause ${second}` }).click();
+    await expect(page.getByRole("button", { name: `Play ${second}` })).toBeVisible();
+    expect(await player.evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
+
+    rmSync(path.join(folderPath, gone));
+    await page.getByRole("button", { name: `Play ${gone}` }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "cannot be played" })).toBeVisible();
+  } finally {
+    for (const name of [first, second, gone]) rmSync(path.join(folderPath, name), { force: true });
+  }
 });
 
 test("an invalid link shows an error", async ({ page }) => {

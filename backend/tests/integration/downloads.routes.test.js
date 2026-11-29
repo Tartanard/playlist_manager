@@ -150,6 +150,63 @@ describe('files of the folder', () => {
     });
 });
 
+describe('listening to a file', () => {
+    const listen = (name, userId = 1) => request(app).get('/api/downloads/file').query({ name }).set(asUser(userId))
+        .buffer(true).parse((res, done) => {
+            const chunks = [];
+            res.on('data', (chunk) => chunks.push(chunk));
+            res.on('end', () => done(null, Buffer.concat(chunks).toString()));
+        });
+    const NAME = 'Été & co #1 100% [x].m4a';
+
+    beforeEach(() => {
+        fs.mkdirSync(directory);
+        fs.writeFileSync(path.join(directory, NAME), '0123456789');
+    });
+
+    test('needs the internal secret and a user id', async () => {
+        await request(app).get('/api/downloads/file').query({ name: NAME }).expect(401);
+    });
+
+    test('sends the audio with its type', async () => {
+        const res = await listen(NAME).expect(200);
+        expect(res.body).toBe('0123456789');
+        expect(res.headers['content-type']).toBe('audio/mp4');
+        expect(res.headers['accept-ranges']).toBe('bytes');
+    });
+
+    test('answers a Range request, and refuses one beyond the end', async () => {
+        const part = await listen(NAME).set('Range', 'bytes=2-5').expect(206);
+        expect(part.body).toBe('2345');
+        expect(part.headers['content-range']).toBe('bytes 2-5/10');
+
+        const beyond = await listen(NAME).set('Range', 'bytes=50-').expect(416);
+        expect(beyond.headers['content-range']).toBe('bytes */10');
+    });
+
+    test('serves nothing but the audio files at the root of the folder', async () => {
+        fs.writeFileSync(path.join(root, 'outside.mp3'), 'secret');
+        fs.writeFileSync(path.join(directory, 'notes.txt'), 'secret');
+        fs.mkdirSync(path.join(directory, '.incomplete'));
+        fs.writeFileSync(path.join(directory, '.incomplete', 'partial.mp3'), 'secret');
+        fs.mkdirSync(path.join(directory, 'folder.mp3'));
+        fs.symlinkSync(path.join(root, 'outside.mp3'), path.join(directory, 'link.mp3'));
+
+        for (const name of ['../outside.mp3', path.join(root, 'outside.mp3'), '..', 'notes.txt',
+            '.incomplete/partial.mp3', 'folder.mp3', 'link.mp3', 'missing.mp3', 'a\0.mp3', '', [NAME, NAME]]) {
+            const res = await listen(name);
+            expect([name, res.status]).toEqual([name, 404]);
+            expect(res.body).toContain('file_not_found');
+            expect(res.body).not.toContain('secret');
+        }
+    });
+
+    test('serves nothing when the downloads are not configured', async () => {
+        delete process.env.DOWNLOAD_DIR;
+        await listen(NAME).expect(404);
+    });
+});
+
 describe('links', () => {
     const LIST = 'PL1234567890abcdef';
 
@@ -289,7 +346,7 @@ describe('downloading', () => {
         expect(files()).toEqual([`Fake song ${ID} [${ID}].m4a`, `Fake song ${ID} [${ID}].mp3`]);
     });
 
-    test.each(['EPERM', 'EXDEV', 'ENOTSUP'])('copies when a hard link is refused (%s)', async (code) => {
+    test.each(['EPERM', 'ENOTSUP'])('renames when a hard link is refused (%s)', async (code) => {
         jest.spyOn(fs.promises, 'link').mockRejectedValue(Object.assign(new Error(code), { code }));
         const job = await download({ url: watch(ID) });
         const name = `Fake song ${ID} [${ID}].m4a`;
@@ -297,7 +354,7 @@ describe('downloading', () => {
         expect(fs.readFileSync(path.join(directory, name), 'utf8')).toBe(`fake m4a audio of ${ID}`);
         expect(files()).toEqual([name]);
 
-        // the copy does not overwrite either
+        // the rename does not overwrite either
         const source = path.join(root, 'new');
         fs.writeFileSync(source, 'new content');
         expect(await downloads.moveWithoutOverwrite(source, path.join(directory, name))).toBe(false);
@@ -306,7 +363,7 @@ describe('downloading', () => {
 
     test('says so when the file cannot be saved, and leaves nothing behind', async () => {
         jest.spyOn(fs.promises, 'link').mockRejectedValue(Object.assign(new Error('no'), { code: 'EPERM' }));
-        jest.spyOn(fs.promises, 'open').mockRejectedValue(Object.assign(new Error('full'), { code: 'ENOSPC' }));
+        jest.spyOn(fs.promises, 'rename').mockRejectedValue(Object.assign(new Error('full'), { code: 'ENOSPC' }));
         const job = await download({ url: watch(ID) });
         expect(job).toMatchObject({ status: 'error', files: [] });
         expect(job.error).toBe('The audio could not be saved in the download folder');
@@ -350,6 +407,19 @@ describe('downloading', () => {
             'Fake song playlist001 [playlist001].m4a', 'Fake song playlist002 [playlist002].m4a'
         ]);
         expect(files()).toEqual(job.files);
+    });
+
+    test('does not stop a silent yt-dlp that is still writing, like during a long conversion', async () => {
+        downloads.settings.idleTimeoutMs = 300;
+        const job = await start({ url: watch(SLOW) });
+        const part = path.join(staging(job.id), `Fake song ${SLOW} [${SLOW}].m4a.part`);
+        await until(() => fs.existsSync(part));
+        for (let i = 0; i < 12; i++) {
+            fs.appendFileSync(part, 'more');
+            await sleep(100);
+        }
+        expect((await jobOf(job.id)).status).toBe('running');
+        expect(await finished(job.id)).toMatchObject({ error: 'yt-dlp stopped responding and was stopped' });
     });
 
     test('stops a yt-dlp that prints nothing any more', async () => {

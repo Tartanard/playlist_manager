@@ -1,4 +1,5 @@
 const { spawn } = require('child_process');
+const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
@@ -98,10 +99,22 @@ function readableError(line, directories = []) {
     return message.length > MAX_MESSAGE ? `${message.slice(0, MAX_MESSAGE - 3)}...` : message;
 }
 
+/** Names and sizes of the files being written: it changes as long as ffmpeg works */
+function snapshot(directory) {
+    try {
+        return fs.readdirSync(directory)
+            .map((name) => `${name}:${fs.statSync(path.join(directory, name)).size}`)
+            .join('|');
+    } catch {
+        return ''; // a file renamed in the meantime
+    }
+}
+
 /**
  * Start yt-dlp.
  * onTitle(title), onProgress({ percent, itemIndex, itemCount }) and onFile(path) follow its output.
- * It is stopped when it prints nothing for idleTimeoutMs.
+ * It is stopped when, for idleTimeoutMs, it prints nothing and its folder does not change
+ * (a conversion prints nothing, however long it is).
  *
  * @returns {{ done: Promise<object>, stop: () => void, kill: () => void }}
  *   done never rejects: { code, signal, spawnError, timedOut, errors, errorCount, log }
@@ -144,9 +157,15 @@ function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onT
         signalGroup('SIGTERM');
         if (!closed && !killTimer) killTimer = setTimeout(kill, killGraceMs);
     };
+    let seen = '';
     const watch = () => {
         clearTimeout(idleTimer);
         idleTimer = setTimeout(() => {
+            const files = snapshot(directory);
+            if (files !== seen) {
+                seen = files;
+                return watch();
+            }
             result.timedOut = true;
             stop();
         }, idleTimeoutMs);

@@ -15,15 +15,15 @@
 | 9 | Polish, UX, tests frontend | ✅ Validé avec un vrai compte | [rapport](DONE/2026-11-29_00-00-00_sprint9-polish-ux.md) |
 | 10 | Déploiement en local | ⏸️ Docker reporté au backlog | [suivi](DONE/2026-11-29_00-00-01_sprint10-deploiement-local.md) |
 | 11 | UI/UX DJ : style et structure | ✅ Validé avec un vrai compte | [suivi](DONE/2026-11-29_12-00-00_sprint11-style-structure.md) |
-| 12 | Téléchargement audio (yt-dlp) | ✅ Essai réel fait (revue reportée) | [suivi](DONE/2026-11-29_13-22-26_sprint12-telechargement.md) |
+| 12 | Téléchargement audio (yt-dlp) | ✅ Essai réel fait, revue faite au Sprint 13 | [suivi](DONE/2026-11-29_13-22-26_sprint12-telechargement.md) |
+| 13 | Lecteur audio | ✅ Essai réel fait | [suivi](DONE/2026-11-29_21-44-18_sprint13-lecteur-audio.md) |
 
 ## Prochaines étapes
 
-1. Sprint 13 : [lecteur audio](TODO/2026-11-29_21-44-18_sprint13-lecteur-audio.md), revue de sécurité du téléchargement en premier
-2. Sprint 14 : [sons téléchargés dans les sets](TODO/2026-11-29_21-47-04_sprint14-sons-telecharges-dans-les-sets.md)
-3. Sprint 15 : bibliothèque de sons et annotations
-4. Sprint 16 : BPM et tonalité automatiques
-5. Sprint 17 : préparation des sets
+1. Sprint 14 : [sons téléchargés dans les sets](TODO/2026-11-29_21-47-04_sprint14-sons-telecharges-dans-les-sets.md)
+2. Sprint 15 : bibliothèque de sons et annotations
+3. Sprint 16 : BPM et tonalité automatiques
+4. Sprint 17 : préparation des sets
 
 ## Limites connues
 
