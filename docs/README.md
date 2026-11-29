@@ -53,6 +53,10 @@ Bienvenue dans la documentation complète du projet Playlist Finder.
    - Tests de performance
    - CI/CD et métriques de qualité
 
+9. **[11-guide-utilisateur.md](./11-guide-utilisateur.md)** : utiliser l'application
+10. **[12-deploiement.md](./12-deploiement.md)** : déploiement en local, sauvegarde
+11. **[13-api.yaml](./13-api.yaml)** : API du backend (OpenAPI)
+
 ## Suivi et archive
 
 - [suivi/](./suivi/STATUS.md) : état d'avancement, TODO, DONE, [backlog](./suivi/backlog.md)

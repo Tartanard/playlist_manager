@@ -7,6 +7,8 @@ Backend Express + SQLite (`backend/`, port 4000), frontend Next.js (`frontend/`,
 ```bash
 ./quick_start.sh         # lance backend + frontend
 ./quick_start.sh test    # tests backend, tsc, eslint
+./quick_start.sh e2e     # Playwright (ports 3101/4100, base jetable)
+./quick_start.sh prod    # production en local
 ```
 
 ## Où est quoi

@@ -1,0 +1,168 @@
+openapi: 3.0.3
+info:
+  title: Playlist Finder - API backend
+  version: "1.0"
+  description: >
+    API Express appelée par le serveur Next.js seulement (jamais par le navigateur). Les routes BFF du frontend
+    reprennent les mêmes chemins sous /api et identifient l'utilisateur par son cookie de session.
+    Erreurs : {error, code?, retryAfter?}. 429 avec code too_many_requests au-delà des limites.
+servers:
+  - url: http://127.0.0.1:4000
+components:
+  securitySchemes:
+    internalSecret: { type: apiKey, in: header, name: x-internal-secret }
+    userId: { type: apiKey, in: header, name: x-user-id }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string } }
+    refresh: { name: refresh, in: query, schema: { type: boolean }, description: Relire sur la plateforme }
+  schemas:
+    Ref:
+      type: object
+      required: [platform, id]
+      properties:
+        platform: { type: string, enum: [spotify, soundcloud] }
+        id: { type: string }
+    Refs: { type: array, items: { $ref: "#/components/schemas/Ref" } }
+  responses:
+    ok: { description: OK }
+    created: { description: Créé }
+security:
+  - internalSecret: []
+    userId: []
+paths:
+  /health:
+    get:
+      summary: Serveur et base joignables
+      security: []
+      responses:
+        "200": { $ref: "#/components/responses/ok" }
+        "503": { description: Base illisible }
+  /api/auth/spotify/login:
+    get:
+      summary: URL d'autorisation Spotify (state + PKCE)
+      security: [{ internalSecret: [] }]
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/auth/spotify/callback:
+    get:
+      summary: Fin de la connexion Spotify
+      security: [{ internalSecret: [] }]
+      parameters:
+        - { name: state, in: query, required: true, schema: { type: string } }
+        - { name: code, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses: { "200": { $ref: "#/components/responses/ok" }, "400": { description: Refus ou state invalide } }
+  /api/auth/spotify/status:
+    get: { summary: "Spotify connecté ?", responses: { "200": { $ref: "#/components/responses/ok" } } }
+  /api/auth/spotify/refresh:
+    post: { summary: Rafraîchir le jeton, responses: { "200": { $ref: "#/components/responses/ok" } } }
+  /api/auth/spotify/logout:
+    post: { summary: Supprimer les jetons, responses: { "200": { $ref: "#/components/responses/ok" } } }
+  /api/playlists/search:
+    get:
+      summary: Recherche dans le cache et la mémoire SoundCloud
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, maxLength: 100 } }
+        - { name: platform, in: query, schema: { type: string, enum: [spotify, youtube, soundcloud] } }
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/playlists/spotify:
+    get:
+      summary: Playlists Spotify
+      parameters: [{ $ref: "#/components/parameters/refresh" }]
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/playlists/spotify/{id}/tracks:
+    get:
+      summary: Morceaux d'une playlist Spotify
+      parameters: [{ $ref: "#/components/parameters/id" }, { $ref: "#/components/parameters/refresh" }]
+      responses: { "200": { $ref: "#/components/responses/ok" }, "404": { description: Inconnue } }
+  /api/playlists/soundcloud:
+    get:
+      summary: Profil et playlists SoundCloud
+      parameters: [{ $ref: "#/components/parameters/refresh" }]
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+    post:
+      summary: Ajouter un lien de profil ou de playlist
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [url], properties: { url: { type: string } } }
+      responses: { "201": { $ref: "#/components/responses/created" } }
+  /api/playlists/soundcloud/profile:
+    delete: { summary: Oublier le profil, responses: { "200": { $ref: "#/components/responses/ok" } } }
+  /api/playlists/soundcloud/{id}:
+    delete:
+      summary: Retirer une playlist ajoutée par son lien
+      parameters: [{ $ref: "#/components/parameters/id" }]
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/playlists/soundcloud/{id}/tracks:
+    get:
+      summary: Morceaux d'une playlist SoundCloud
+      parameters: [{ $ref: "#/components/parameters/id" }, { $ref: "#/components/parameters/refresh" }]
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/meta-playlists:
+    get: { summary: Liste des meta-playlists, responses: { "200": { $ref: "#/components/responses/ok" } } }
+    post:
+      summary: Créer (sources[0] = base)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 100 }
+                description: { type: string, maxLength: 1000 }
+                sources: { $ref: "#/components/schemas/Refs" }
+                tracks: { $ref: "#/components/schemas/Refs" }
+      responses: { "201": { $ref: "#/components/responses/created" } }
+  /api/meta-playlists/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get: { summary: Détail, responses: { "200": { $ref: "#/components/responses/ok" } } }
+    put:
+      summary: Renommer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties: { name: { type: string }, description: { type: string } }
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+    delete: { summary: Supprimer, responses: { "200": { $ref: "#/components/responses/ok" } } }
+  /api/meta-playlists/{id}/tracks:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      summary: Ajouter des morceaux (500 au plus)
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { tracks: { $ref: "#/components/schemas/Refs" } } }
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/meta-playlists/{id}/sources:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      summary: Ajouter des playlists entières (20 au plus)
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { sources: { $ref: "#/components/schemas/Refs" } } }
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/meta-playlists/{id}/tracks/{platform}/{trackId}:
+    delete:
+      summary: Retirer un morceau
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { name: platform, in: path, required: true, schema: { type: string } }
+        - { name: trackId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/meta-playlists/{id}/reorder:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    put:
+      summary: Déplacer un morceau (0 = premier)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/Ref" }
+                - { type: object, properties: { position: { type: integer, minimum: 0 } } }
+      responses: { "200": { $ref: "#/components/responses/ok" } }

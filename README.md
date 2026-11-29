@@ -13,7 +13,9 @@ cp frontend/.env.example frontend/.env.local
 # remplir les deux fichiers (voir les commentaires qu'ils contiennent)
 
 ./quick_start.sh         # installe les dépendances si besoin, lance les deux serveurs
+./quick_start.sh prod    # mode production, en local, avec sauvegarde quotidienne de la base
 ./quick_start.sh test    # tests backend, vérification TypeScript, lint
+./quick_start.sh e2e     # parcours dans un navigateur (sans Spotify ni SoundCloud)
 ```
 
 L'application est sur http://127.0.0.1:3001 (Spotify refuse `localhost`).
@@ -38,6 +40,8 @@ CLAUDE.md         Consignes pour Claude Code
 
 ## Documentation
 
+- [Guide utilisateur](./docs/11-guide-utilisateur.md)
+- [Déploiement en local](./docs/12-deploiement.md)
 - [Index des spécifications](./docs/README.md)
 - [État d'avancement](./docs/suivi/STATUS.md)
 

@@ -238,45 +238,48 @@
 ## Sprint 9 : Polish & UX (Semaine 9)
 
 ### Frontend
-- [ ] Animations (Framer Motion)
-- [ ] Dark mode
-- [ ] Responsive design (mobile)
-- [ ] Skeleton loaders
-- [ ] Error boundaries
-- [ ] Toast notifications (sonner)
-- [ ] Optimistic updates
+- [x] Animations (en CSS, sans Framer Motion ; coupées si « moins d'animations » est demandé)
+- [x] Dark mode (système, clair ou sombre)
+- [x] Responsive design (mobile)
+- [x] Skeleton loaders
+- [x] Error boundaries
+- [x] Toast notifications (sonner)
+- [x] Optimistic updates
 
 ### Backend
-- [ ] Logging structuré (winston)
-- [ ] Health check endpoint `/health`
-- [ ] Rate limiting par user
+- [x] Logging structuré (winston)
+- [x] Health check endpoint `/health`
+- [x] Rate limiting par user
 
 ### Tests
-- [ ] Tests E2E avec Playwright
-- [ ] Performance testing (Lighthouse)
+- [x] Tests E2E avec Playwright
+- [x] Performance testing (Lighthouse)
 
 ---
 
 ## Sprint 10 : Déploiement MVP (Semaine 10)
 
+> **2026-11-29** : déploiement en local seulement pour le moment ([guide](12-deploiement.md)).
+
 ### Infrastructure
-- [ ] Dockerfile backend
-- [ ] Dockerfile frontend
-- [ ] Docker Compose
-- [ ] Variables d'environnement production
-- [ ] SSL/TLS (Let's Encrypt)
+- [ ] Dockerfile backend (écrit, pas encore construit avec Docker)
+- [ ] Dockerfile frontend (écrit, pas encore construit avec Docker)
+- [ ] Docker Compose (écrit, pas encore lancé)
+- [x] Variables d'environnement production
+- [ ] SSL/TLS (Let's Encrypt) — reporté
 
 ### Déploiement
-- [ ] Backend sur Railway / Render / Fly.io
-- [ ] Frontend sur Vercel / Netlify
-- [ ] Base de données SQLite (ou migration vers PostgreSQL)
-- [ ] Backup automatique DB
-- [ ] Monitoring (Sentry)
+- [x] En local sans Docker (`./quick_start.sh prod`)
+- [ ] Backend sur Railway / Render / Fly.io — reporté
+- [ ] Frontend sur Vercel / Netlify — reporté
+- [x] Base de données SQLite
+- [x] Backup automatique DB
+- [ ] Monitoring (Sentry) — reporté
 
 ### Documentation
-- [ ] README utilisateur
-- [ ] Guide de déploiement
-- [ ] API documentation (Swagger)
+- [x] README utilisateur ([guide](11-guide-utilisateur.md))
+- [x] Guide de déploiement
+- [x] API documentation (OpenAPI : `13-api.yaml`, sans interface Swagger servie par l'application)
 
 ---
 
