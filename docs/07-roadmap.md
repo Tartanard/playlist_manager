@@ -299,14 +299,22 @@
 - [x] Essai réel avec une de mes vidéos
 - [ ] Revue de code et de sécurité — reportée
 
-### Sprint 13 : bibliothèque de sons
-- [ ] Tableau de tous les sons, tri et filtres
-- [ ] Genre, BPM, tonalité, tags, note et énergie ; tap tempo
+### Sprint 13 : lecteur audio
+- [ ] Revue de code et de sécurité du téléchargement (reportée au Sprint 12)
+- [ ] Écouter les fichiers téléchargés depuis la page « Downloads »
 
-### Sprint 14 : BPM et tonalité automatiques
+### Sprint 14 : sons téléchargés dans les sets
+- [ ] Identifiant des fichiers locaux, ajout aux sets, fichiers introuvables signalés
+
+### Sprint 15 : bibliothèque de sons
+- [ ] Tableau de tous les sons (fichiers locaux compris), tri et filtres
+- [ ] Genre, BPM, tonalité, tags, note et énergie ; tap tempo
+- [ ] Playlists dans la barre latérale (filtre de la bibliothèque)
+
+### Sprint 16 : BPM et tonalité automatiques
 - [ ] Test de couverture (ReccoBeats), puis intégration
 
-### Sprint 15 : préparation des sets
+### Sprint 17 : préparation des sets
 - [ ] Panneau de set à côté de la bibliothèque, repères d'enchaînement
 
 ---

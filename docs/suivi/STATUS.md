@@ -19,10 +19,11 @@
 
 ## Prochaines étapes
 
-1. Revue de code et de sécurité du téléchargement ([backlog](backlog.md))
-2. Sprint 13 : bibliothèque de sons et annotations
-3. Sprint 14 : BPM et tonalité automatiques
-4. Sprint 15 : préparation des sets
+1. Sprint 13 : [lecteur audio](TODO/2026-11-29_21-44-18_sprint13-lecteur-audio.md), revue de sécurité du téléchargement en premier
+2. Sprint 14 : [sons téléchargés dans les sets](TODO/2026-11-29_21-47-04_sprint14-sons-telecharges-dans-les-sets.md)
+3. Sprint 15 : bibliothèque de sons et annotations
+4. Sprint 16 : BPM et tonalité automatiques
+5. Sprint 17 : préparation des sets
 
 ## Limites connues
 
