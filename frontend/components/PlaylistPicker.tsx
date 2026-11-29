@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { field } from "@/components/ui/styles";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { trackLabel } from "@/components/PlaylistCard";
 import { useSoundCloudPlaylists } from "@/hooks/useSoundCloudPlaylists";
@@ -50,14 +51,14 @@ export function PlaylistPicker({ enabled, chosenKeys, disabled, onAdd }: Props) 
         maxLength={100}
         placeholder="Filter your playlists by name…"
         aria-label="Filter playlists by name"
-        className="h-10 rounded-lg border border-foreground/20 bg-background px-3 text-sm"
+        className={`${field} h-10`}
       />
       {loading && (
-        <p className="text-sm text-foreground/60" role="status">
+        <p className="text-sm text-muted" role="status">
           Loading playlists…
         </p>
       )}
-      {!loading && shown.length === 0 && <p className="text-sm text-foreground/60">No playlist to show.</p>}
+      {!loading && shown.length === 0 && <p className="text-sm text-muted">No playlist to show.</p>}
 
       {shown.length > 0 && (
         <ul className="max-h-80 overflow-y-auto">
@@ -70,7 +71,7 @@ export function PlaylistPicker({ enabled, chosenKeys, disabled, onAdd }: Props) 
                   <p className="truncate text-sm font-medium" title={p.name}>
                     {p.name}
                   </p>
-                  <p className="truncate text-xs text-foreground/60">
+                  <p className="truncate text-xs text-muted">
                     {platformNames[p.platform]} · {closed ? "Tracks not accessible" : trackLabel(sourceTrackCount(p))}
                   </p>
                 </div>

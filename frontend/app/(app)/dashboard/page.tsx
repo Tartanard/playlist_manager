@@ -6,9 +6,8 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { field } from "@/components/ui/styles";
 import { TrackItem } from "@/components/TrackItem";
-import { SoundCloudPanel } from "@/components/SoundCloudPanel";
-import { MetaPlaylists } from "@/components/MetaPlaylists";
 import { PlaylistCard, PlaylistCardSkeleton } from "@/components/PlaylistCard";
 import { useSpotifyAuth } from "@/hooks/useSpotifyAuth";
 import { useSpotifyPlaylists } from "@/hooks/useSpotifyPlaylists";
@@ -21,8 +20,6 @@ function formatDate(iso: string | null) {
   if (!iso) return null;
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
-
-const field = "h-10 rounded-lg border border-foreground/20 bg-background px-3 text-sm";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -60,14 +57,11 @@ export default function DashboardPage() {
   const lastSynced = formatDate(data?.lastSyncedAt ?? null);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
+    <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <Link href="/" className="text-sm text-foreground/60 hover:underline">
-            ← Playlist Finder
-          </Link>
-          <h1 className="text-3xl font-semibold tracking-tight">Your playlists</h1>
-          <p className="text-sm text-foreground/60" aria-live="polite">
+          <h1 className="text-3xl font-semibold tracking-tight">Your library</h1>
+          <p className="text-sm text-muted" aria-live="polite">
             {refreshing
               ? "Syncing with Spotify…"
               : data || imported.length > 0
@@ -88,10 +82,6 @@ export default function DashboardPage() {
 
       {soundcloud.error && <ErrorBanner error={soundcloud.error} onRetry={soundcloud.retry} />}
 
-      <SoundCloudPanel soundcloud={soundcloud} disabled={!authenticated} />
-
-      <MetaPlaylists enabled={authenticated} />
-
       {playlists.length > 0 && (
         <div className="flex flex-wrap gap-3">
           <input
@@ -101,9 +91,9 @@ export default function DashboardPage() {
             maxLength={100}
             placeholder="Search playlists, tracks, artists…"
             aria-label="Search playlists, tracks and artists"
-            className={`${field} min-w-56 flex-1`}
+            className={`${field} h-10 min-w-56 flex-1`}
           />
-          <select value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform" className={field}>
+          <select value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform" className={`${field} h-10`}>
             <option value="all">All platforms</option>
             {platforms.map((p) => (
               <option key={p} value={p}>
@@ -115,7 +105,7 @@ export default function DashboardPage() {
             value={sort}
             onChange={(e) => setSort(e.target.value as PlaylistSort)}
             aria-label="Sort playlists"
-            className={field}
+            className={`${field} h-10`}
           >
             <option value="name">Name</option>
             <option value="recent">Recently added to</option>
@@ -126,7 +116,7 @@ export default function DashboardPage() {
 
       {searching && search.error && <ErrorBanner error={search.error} onRetry={search.retry} />}
       {searching && (
-        <p className="text-sm text-foreground/60" role="status">
+        <p className="text-sm text-muted" role="status">
           {search.loading
             ? "Searching…"
             : search.results
@@ -138,7 +128,7 @@ export default function DashboardPage() {
       )}
 
       {showSkeleton ? (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" aria-label="Loading playlists">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-label="Loading playlists">
           {Array.from({ length: 10 }, (_, i) => (
             <li key={i}>
               <PlaylistCardSkeleton />
@@ -146,15 +136,19 @@ export default function DashboardPage() {
           ))}
         </ul>
       ) : loaded && playlists.length === 0 ? (
-        <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-foreground/20 px-6 py-16 text-center">
+        <section className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line-strong px-6 py-16 text-center">
           <p className="text-lg font-medium">No playlists yet</p>
-          <p className="max-w-md text-sm text-foreground/60">
+          <p className="max-w-md text-sm text-muted">
             We did not find any playlist on your Spotify account. Create or follow one in Spotify then click
-            Refresh Spotify, or add your SoundCloud profile above.
+            Refresh Spotify, or add your SoundCloud profile in{" "}
+            <Link href="/sources" className="underline">
+              Sources
+            </Link>
+            .
           </p>
         </section>
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {shown.map((playlist) => (
             <li key={`${playlist.platform}:${playlist.id}`}>
               <PlaylistCard playlist={playlist} />
@@ -167,7 +161,7 @@ export default function DashboardPage() {
         <section className="flex flex-col gap-2">
           <h2 className="text-xl font-semibold">Tracks</h2>
           {search.results && search.results.totalTracks > search.results.tracks.length && (
-            <p className="text-sm text-foreground/60">
+            <p className="text-sm text-muted">
               Showing the first {search.results.tracks.length}. Add a word to narrow the search.
             </p>
           )}

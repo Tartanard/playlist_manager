@@ -12,6 +12,19 @@ Configuration dans `backend/.env` et `frontend/.env.local` (voir le README), la 
 Ctrl+C arrête tout. Journaux dans `logs/` (une ligne JSON par événement côté backend). Rien ne redémarre
 tout seul après un arrêt ou un redémarrage de la machine.
 
+## Téléchargement audio (yt-dlp)
+
+Il faut `ffmpeg` et le binaire officiel de yt-dlp (le paquet Python demande Python 3.11 au moins) :
+
+```bash
+curl -fL -o ~/.local/bin/yt-dlp_linux https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
+chmod +x ~/.local/bin/yt-dlp_linux
+```
+
+Dans `backend/.env` : `DOWNLOAD_DIR` (dossier de destination ; vide = fonction désactivée) et `YTDLP_PATH`.
+Si les téléchargements se mettent à échouer, mettre à jour : `~/.local/bin/yt-dlp_linux -U`.
+La fonction n'est pas disponible avec Docker.
+
 ## Avec Docker Compose
 
 > Les fichiers Docker n'ont pas encore été essayés avec Docker (voir le suivi du Sprint 10).

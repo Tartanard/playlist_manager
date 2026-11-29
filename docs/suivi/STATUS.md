@@ -13,11 +13,17 @@
 | 8 | Meta-playlists : gestion | ✅ Validé avec un vrai compte | [rapport](DONE/2026-11-28_22-50-29_sprint8-meta-playlists-gestion.md) |
 | 8 bis | Meta-playlists à partir de playlists | ✅ Validé avec un vrai compte | [rapport](DONE/2026-11-28_22-53-11_sprint8bis-meta-playlists-combinaison.md) |
 | 9 | Polish, UX, tests frontend | ✅ Validé avec un vrai compte | [rapport](DONE/2026-11-29_00-00-00_sprint9-polish-ux.md) |
-| 10 | Déploiement en local | 🧪 Docker à essayer | [suivi](TODO/2026-11-29_00-00-01_sprint10-deploiement-local.md) |
+| 10 | Déploiement en local | ⏸️ Docker reporté au backlog | [suivi](DONE/2026-11-29_00-00-01_sprint10-deploiement-local.md) |
+| 11 | UI/UX DJ : style et structure | 🚧 En cours | [suivi](TODO/2026-11-29_12-00-00_sprint11-style-structure.md) |
+| 12 | Téléchargement audio (yt-dlp) | 🚧 En cours | [suivi](TODO/2026-11-29_13-22-26_sprint12-telechargement.md) |
 
 ## Prochaines étapes
 
-1. Installer Docker Compose et essayer les conteneurs (Sprint 10)
+1. Sprint 11 : style et structure (essai réel à faire)
+2. Sprint 12 : téléchargement audio (essai réel à faire)
+3. Sprint 13 : bibliothèque de sons et annotations
+4. Sprint 14 : BPM et tonalité automatiques
+5. Sprint 15 : préparation des sets
 
 ## Limites connues
 

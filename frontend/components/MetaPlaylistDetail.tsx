@@ -21,7 +21,7 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
   const { data, error, retry } = useApiData<MetaPlaylistResponse>(
     `/api/meta-playlists/${encodeURIComponent(id)}`,
     status === "authenticated",
-    "Could not load this meta playlist.",
+    "Could not load this set.",
   );
 
   useEffect(() => {
@@ -37,8 +37,8 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-      <Link href="/dashboard" className="text-sm text-foreground/60 hover:underline">
-        ← All playlists
+      <Link href="/dashboard" className="text-sm text-muted hover:underline">
+        ← Library
       </Link>
 
       {error && <ErrorBanner error={error} onRetry={retry} />}
@@ -48,20 +48,25 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
       ) : (
         <>
           <header className="flex flex-col gap-1">
-            <Link href={`/meta/${data.playlist.id}/edit`} className="self-end text-sm font-medium underline">
-              Edit
-            </Link>
-            <h1 className="text-3xl font-semibold tracking-tight break-words">{data.playlist.name}</h1>
-            <p className="text-sm text-foreground/60">Meta playlist · {trackLabel(data.playlist.trackCount)}</p>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="min-w-0 text-3xl font-semibold tracking-tight break-words">{data.playlist.name}</h1>
+              <Link
+                href={`/meta/${data.playlist.id}/edit`}
+                className="shrink-0 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium hover:bg-foreground/10"
+              >
+                Edit
+              </Link>
+            </div>
+            <p className="text-sm text-muted">Set · {trackLabel(data.playlist.trackCount)}</p>
             {data.playlist.description && <p className="text-sm whitespace-pre-line">{data.playlist.description}</p>}
           </header>
           {data.soundcloudLoading && (
-            <p className="text-sm text-foreground/60" role="status">
+            <p className="text-sm text-muted" role="status">
               Reading SoundCloud tracks…
             </p>
           )}
           {data.tracks.length === 0 ? (
-            <p className="text-sm text-foreground/60">This meta playlist has no track yet.</p>
+            <p className="text-sm text-muted">This set has no track yet.</p>
           ) : (
             <ol>
               {data.tracks.map((track, i) => (

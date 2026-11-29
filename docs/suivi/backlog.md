@@ -13,5 +13,12 @@
 - [ ] Pas de tests unitaires frontend
 
 ## Sprints 9 et 10
+- [ ] Docker (Sprint 10, reporté le 2026-11-29) : installer Compose, construire et essayer les conteneurs avec le vrai compte
+  (prérequis dans `docs/12-deploiement.md`)
 - [ ] Mise en ligne : HTTPS, hébergeur, sauvegarde hors machine, monitoring
 - [ ] Images Docker : le frontend et le backend ne redémarrent pas sur un healthcheck en échec
+
+## Téléchargement (Sprint 12)
+- [ ] Docker : ajouter yt-dlp et ffmpeg, monter le dossier de destination
+- [ ] Vidéos privées (cookies du navigateur)
+- [ ] Historique des téléchargements conservé après redémarrage

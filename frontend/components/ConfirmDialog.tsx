@@ -33,13 +33,13 @@ export function ConfirmDialog({ open, title, message, confirmLabel, busy, onConf
         e.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[min(24rem,calc(100%-2rem))] rounded-xl border border-foreground/20 bg-background p-5 text-foreground backdrop:bg-black/50"
+      className="m-auto w-[min(24rem,calc(100%-2rem))] rounded-xl border border-line-strong bg-surface p-5 text-foreground backdrop:bg-black/50"
     >
       <div className="flex flex-col gap-3">
         <h2 id={titleId} className="text-lg font-semibold break-words">
           {title}
         </h2>
-        <p className="text-sm text-foreground/70">{message}</p>
+        <p className="text-sm text-muted">{message}</p>
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onCancel} disabled={busy} autoFocus>
             Cancel

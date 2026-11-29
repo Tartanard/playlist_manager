@@ -6,7 +6,7 @@ import { Toaster } from "sonner";
 import { resolvedTheme, subscribeTheme } from "@/lib/theme";
 
 export function Providers({ children }: { children: ReactNode }) {
-  const theme = useSyncExternalStore(subscribeTheme, resolvedTheme, () => "light" as const);
+  const theme = useSyncExternalStore(subscribeTheme, resolvedTheme, () => "dark" as const);
 
   return (
     <SessionProvider>

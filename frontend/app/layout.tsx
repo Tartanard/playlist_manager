@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { themeScript } from "@/lib/theme";
 
 const geistSans = Geist({
@@ -33,9 +32,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         <Providers>
-          <div className="flex justify-end px-4 pt-3 sm:px-6">
-            <ThemeToggle />
-          </div>
           {children}
         </Providers>
       </body>

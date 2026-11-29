@@ -9,7 +9,7 @@ export function TrackListSkeleton({ label = "Loading playlist…", rows = 8 }: {
       </div>
       <div className="animate-pulse" aria-hidden="true">
         {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className="flex h-14 items-center gap-3 border-b border-foreground/10 px-2">
+          <div key={i} className="flex h-14 items-center gap-3 border-b border-line px-2">
             <div className="h-10 w-10 shrink-0 rounded bg-foreground/10" />
             <div className="flex flex-1 flex-col gap-2">
               <div className="h-3 w-2/3 rounded bg-foreground/10" />

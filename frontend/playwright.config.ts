@@ -31,6 +31,9 @@ export default defineConfig({
         SPOTIFY_CLIENT_ID: "e2e",
         SPOTIFY_CLIENT_SECRET: "e2e",
         SPOTIFY_REDIRECT_URI: `${E2E_APP_URL}/api/auth/spotify/callback`,
+        // downloads go to a temporary folder, and a fake stands for yt-dlp
+        DOWNLOAD_DIR: path.join(tmpdir(), "playlist-finder-e2e-downloads"),
+        YTDLP_PATH: path.resolve(__dirname, "../backend/tests/helpers/fake-ytdlp.js"),
       },
     },
     {

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { field, panel } from "@/components/ui/styles";
 import type { useSoundCloudPlaylists } from "@/hooks/useSoundCloudPlaylists";
 import { playlistHref } from "@/lib/platforms";
 
@@ -27,7 +28,7 @@ export function SoundCloudPanel({ soundcloud, disabled }: Props) {
   }
 
   return (
-    <section className="flex flex-col gap-2 rounded-xl border border-foreground/10 p-4">
+    <section className={`${panel} flex flex-col gap-2`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">
           SoundCloud
@@ -60,7 +61,7 @@ export function SoundCloudPanel({ soundcloud, disabled }: Props) {
           maxLength={500}
           placeholder={profile ? "Add a playlist link (private ones need their secret link)" : "https://soundcloud.com/your-name"}
           aria-label="SoundCloud profile or playlist link"
-          className="h-10 min-w-56 flex-1 rounded-lg border border-foreground/20 bg-background px-3 text-sm"
+          className={`${field} h-10 min-w-56 flex-1`}
         />
         <Button type="submit" variant="outline" disabled={disabled || busy || !url.trim()}>
           Add
@@ -68,7 +69,7 @@ export function SoundCloudPanel({ soundcloud, disabled }: Props) {
       </form>
 
       {!hasLinks && (
-        <p className="text-sm text-foreground/60">
+        <p className="text-sm text-muted">
           Paste your profile link to list your likes and public playlists. Only the link is saved.
         </p>
       )}
@@ -83,7 +84,7 @@ export function SoundCloudPanel({ soundcloud, disabled }: Props) {
         </p>
       )}
       {added && (
-        <p role="status" className="text-sm text-foreground/60">
+        <p role="status" className="text-sm text-muted">
           Added{" "}
           <Link href={playlistHref("soundcloud", added.id)} className="underline">
             {added.name}
@@ -92,7 +93,7 @@ export function SoundCloudPanel({ soundcloud, disabled }: Props) {
         </p>
       )}
       {data?.loading && (
-        <p role="status" className="text-sm text-foreground/60">
+        <p role="status" className="text-sm text-muted">
           Reading SoundCloud tracks… The search finds them once loaded.
         </p>
       )}

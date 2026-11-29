@@ -6,25 +6,41 @@ Ouvrir **http://127.0.0.1:3001** (pas `localhost` : Spotify le refuse). L'interf
 « Connect Spotify » sur la page d'accueil, puis accepter chez Spotify. « Disconnect » supprime les jetons
 enregistrés.
 
-## Mes playlists
-- « Open my playlists » : les playlists Spotify et SoundCloud
-- « Refresh Spotify » / « Refresh SoundCloud » : relire après un changement sur la plateforme
+## Se repérer
+La barre à gauche (bouton « Menu » sur téléphone) mène à la bibliothèque (« Library »), aux sources (« Sources »),
+aux téléchargements (« Downloads ») et à chacun des sets.
+
+## Bibliothèque
+- « Open my library » depuis l'accueil : les playlists Spotify et SoundCloud
+- « Refresh Spotify » : relire après un changement sur Spotify
 - La recherche porte sur les playlists, les titres et les artistes, sans tenir compte des accents
 - « Tracks not accessible » : Spotify ne donne le contenu que des playlists possédées ou collaboratives
 
-## SoundCloud
-Coller le lien de son profil (likes et playlists publiques) ou d'une playlist (lien secret pour une privée).
-Seul le lien est enregistré.
+## Sources
+Le compte Spotify (déconnexion, reconnexion) et SoundCloud. Pour SoundCloud, coller le lien de son profil (likes
+et playlists publiques) ou d'une playlist (lien secret pour une privée). Seul le lien est enregistré.
+« Refresh SoundCloud » relit le contenu.
 
-## Meta-playlists
-Une meta-playlist mélange des morceaux de plusieurs plateformes. Elle n'existe que dans Playlist Finder.
+## Sets
+Un set mélange des morceaux de plusieurs plateformes. Il n'existe que dans Playlist Finder.
 
-1. « Create meta playlist » : un nom, puis des playlists entières (la première est la base) et/ou des morceaux
+1. « + New set » : un nom, puis des playlists entières (la première est la base) et/ou des morceaux
 2. « Save » : les doublons sont gardés une seule fois
 3. « Edit » : renommer, ajouter, retirer, glisser un morceau par sa poignée (au clavier : espace, flèches,
-   espace), supprimer la meta-playlist
+   espace), supprimer le set
 
-C'est une copie : elle ne suit pas les changements des playlists d'origine.
+C'est une copie : il ne suit pas les changements des playlists d'origine.
+
+## Téléchargements
+Pour ses propres vidéos YouTube ou des contenus sous licence libre.
+
+1. « Downloads » : coller le lien d'une vidéo ou d'une playlist (200 éléments au plus)
+2. Choisir m4a (conseillé : pas de réencodage) ou mp3
+3. Pour toute une playlist à partir d'un lien de vidéo, cocher « Download the whole playlist »
+
+Les fichiers arrivent dans le dossier affiché sur la page. Un fichier déjà présent n'est jamais écrasé. « Cancel »
+arrête un téléchargement ; « Remove » retire la ligne sans supprimer les fichiers. La liste est vidée au
+redémarrage du serveur. Les vidéos privées ne sont pas accessibles.
 
 ## Apparence
-En haut à droite : thème du système, clair ou sombre.
+En bas de la barre à gauche : thème sombre (par défaut), clair ou celui du système.

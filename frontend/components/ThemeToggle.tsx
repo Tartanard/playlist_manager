@@ -1,17 +1,18 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { field } from "@/components/ui/styles";
 import { setThemePreference, subscribeTheme, themePreference, type ThemePreference } from "@/lib/theme";
 
 export function ThemeToggle() {
-  const preference = useSyncExternalStore(subscribeTheme, themePreference, () => "system" as const);
+  const preference = useSyncExternalStore(subscribeTheme, themePreference, () => "dark" as const);
 
   return (
     <select
       value={preference}
       onChange={(e) => setThemePreference(e.target.value as ThemePreference)}
       aria-label="Theme"
-      className="h-8 rounded-lg border border-foreground/20 bg-background px-2 text-sm"
+      className={`${field} h-8`}
     >
       <option value="system">System theme</option>
       <option value="light">Light theme</option>

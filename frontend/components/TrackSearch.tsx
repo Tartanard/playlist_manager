@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { field } from "@/components/ui/styles";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { trackLabel } from "@/components/PlaylistCard";
 import { TrackItem } from "@/components/TrackItem";
@@ -13,14 +14,12 @@ import type { Track } from "@/types/playlist";
 
 type Props = {
   enabled: boolean;
-  /** tracks already in the meta playlist */
+  /** tracks already in the set */
   addedKeys: Set<string>;
   /** nothing can be added for now */
   disabled?: boolean;
   onAdd: (track: Track) => void;
 };
-
-const field = "h-10 rounded-lg border border-foreground/20 bg-background px-3 text-sm";
 
 /** Search the user's tracks on every platform and add them to a meta playlist. */
 export function TrackSearch({ enabled, addedKeys, disabled, onAdd }: Props) {
@@ -44,9 +43,9 @@ export function TrackSearch({ enabled, addedKeys, disabled, onAdd }: Props) {
           maxLength={100}
           placeholder="Search your tracks by title or artist…"
           aria-label="Search tracks by title or artist"
-          className={`${field} min-w-56 flex-1`}
+          className={`${field} h-10 min-w-56 flex-1`}
         />
-        <select value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform" className={field}>
+        <select value={platform} onChange={(e) => setPlatform(e.target.value)} aria-label="Platform" className={`${field} h-10`}>
           <option value="all">All platforms</option>
           <option value="spotify">{platformNames.spotify}</option>
           <option value="soundcloud">{platformNames.soundcloud}</option>
@@ -54,13 +53,13 @@ export function TrackSearch({ enabled, addedKeys, disabled, onAdd }: Props) {
       </div>
 
       {soundcloud.data?.loading && (
-        <p className="text-sm text-foreground/60" role="status">
+        <p className="text-sm text-muted" role="status">
           Reading SoundCloud tracks… The search finds them once loaded.
         </p>
       )}
       {search.error && <ErrorBanner error={search.error} onRetry={search.retry} />}
       {query.trim() !== "" && (
-        <p className="text-sm text-foreground/60" role="status">
+        <p className="text-sm text-muted" role="status">
           {search.loading
             ? "Searching…"
             : search.results
@@ -84,7 +83,7 @@ export function TrackSearch({ enabled, addedKeys, disabled, onAdd }: Props) {
                     variant="outline"
                     onClick={() => onAdd(track)}
                     disabled={added || disabled}
-                    aria-label={added ? `${track.title} added` : `Add ${track.title} to the meta playlist`}
+                    aria-label={added ? `${track.title} added` : `Add ${track.title} to the set`}
                   >
                     {added ? "Added" : "Add"}
                   </Button>

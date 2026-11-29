@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { field } from "@/components/ui/styles";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { trackLabel } from "@/components/PlaylistCard";
 import { PlaylistPicker, sourceTrackCount } from "@/components/PlaylistPicker";
@@ -20,8 +21,6 @@ import type { Playlist, Track } from "@/types/playlist";
 /** the backend refuses more in one request */
 const MAX_TRACKS = 500;
 const MAX_SOURCES = 20;
-
-const field = "rounded-lg border border-foreground/20 bg-background px-3 text-sm";
 
 export default function CreateMetaPlaylistPage() {
   const router = useRouter();
@@ -73,10 +72,10 @@ export default function CreateMetaPlaylistPage() {
         setSources([]);
         setPicked([]);
         setSaves((n) => n + 1);
-        toast.success("Meta playlist created");
+        toast.success("Set created");
         router.push(`/meta/${body.playlist.id}`);
       } else {
-        setError(errorFor(res.status, body, "Could not save this meta playlist."));
+        setError(errorFor(res.status, body, "Could not save this set."));
       }
     } catch {
       setError(networkError);
@@ -86,12 +85,12 @@ export default function CreateMetaPlaylistPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-      <Link href="/dashboard" className="text-sm text-foreground/60 hover:underline">
-        ← All playlists
+      <Link href="/dashboard" className="text-sm text-muted hover:underline">
+        ← Library
       </Link>
 
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight">Create meta playlist</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">New set</h1>
         <Button type="submit" form="meta-details" disabled={!authenticated || saving || !name.trim()}>
           {saving ? "Saving…" : "Save"}
         </Button>
@@ -123,18 +122,18 @@ export default function CreateMetaPlaylistPage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Start from playlists</h2>
-        <p className="text-sm text-foreground/60">
+        <p className="text-sm text-muted">
           The first one you add is the base; the others follow in order. Their tracks are copied when you save.
         </p>
         {sources.length > 0 && (
           <ol className="flex flex-col gap-2">
             {sources.map((p, i) => (
-              <li key={trackKey(p)} className="flex items-center gap-2 rounded-lg border border-foreground/10 px-3 py-2">
+              <li key={trackKey(p)} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium" title={p.name}>
                     {i + 1}. {p.name}
                   </p>
-                  <p className="truncate text-xs text-foreground/60">
+                  <p className="truncate text-xs text-muted">
                     {i === 0 ? "Base · " : ""}
                     {platformNames[p.platform]} · {trackLabel(sourceTrackCount(p))}
                   </p>
@@ -182,20 +181,19 @@ export default function CreateMetaPlaylistPage() {
 
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">
-          Your meta playlist · {sources.length > 0 ? "up to " : ""}
+          Your set · {sources.length > 0 ? "up to " : ""}
           {trackLabel(fromSources + picked.length)}
         </h2>
         {sources.length > 0 && (
-          <p className="text-sm text-foreground/60">
+          <p className="text-sm text-muted">
             {trackLabel(fromSources)} from {sources.length} playlist{sources.length === 1 ? "" : "s"}, then the tracks added
-            one by one below. Duplicates are removed when you save. To remove a track of a playlist, edit the meta
-            playlist after saving.
+            one by one below. Duplicates are removed when you save. To remove a track of a playlist, edit the set after saving.
           </p>
         )}
-        {full && <p className="text-sm text-foreground/60">At most {MAX_TRACKS} tracks can be saved at once.</p>}
+        {full && <p className="text-sm text-muted">At most {MAX_TRACKS} tracks can be saved at once.</p>}
         {picked.length === 0 ? (
           sources.length === 0 && (
-            <p className="text-sm text-foreground/60">Add a playlist or single tracks above.</p>
+            <p className="text-sm text-muted">Add a playlist or single tracks above.</p>
           )
         ) : (
           <ol>

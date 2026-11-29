@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { field } from "@/components/ui/styles";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { TrackListSkeleton } from "@/components/Skeleton";
 import { trackLabel } from "@/components/PlaylistCard";
@@ -61,8 +62,8 @@ export function PlaylistDetail({ id, platform }: { id: string; platform: Platfor
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-      <Link href="/dashboard" className="text-sm text-foreground/60 hover:underline">
-        ← All playlists
+      <Link href="/dashboard" className="text-sm text-muted hover:underline">
+        ← Library
       </Link>
 
       {error && <ErrorBanner error={error} onRetry={retry} onReconnect={login} reconnectDisabled={loginBusy} />}
@@ -79,7 +80,7 @@ export function PlaylistDetail({ id, platform }: { id: string; platform: Platfor
             )}
             <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
               <h1 className="text-3xl font-semibold tracking-tight break-words">{playlist.name}</h1>
-              <p className="text-sm text-foreground/60">
+              <p className="text-sm text-muted">
                 {notAccessible && !playlist.trackCount ? platformNames[platform] : trackLabel(playlist.trackCount)}
                 {playlist.ownerName ? ` · by ${playlist.ownerName}` : ""}
               </p>
@@ -104,7 +105,7 @@ export function PlaylistDetail({ id, platform }: { id: string; platform: Platfor
           {notAccessible && imported && playlist.externalUrl ? (
             // fallback: the official player lists the tracks itself
             <section className="flex flex-col gap-3">
-              <p className="text-sm text-foreground/70">
+              <p className="text-sm text-muted">
                 SoundCloud did not return the track list. You can listen with its player, or try Refresh later.
               </p>
               <iframe
@@ -117,13 +118,13 @@ export function PlaylistDetail({ id, platform }: { id: string; platform: Platfor
           ) : notAccessible ? (
             <section className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-6">
               <h2 className="font-medium">Tracks not accessible</h2>
-              <p className="text-sm text-foreground/70">
+              <p className="text-sm text-muted">
                 Spotify only lets this app read the tracks of playlists you own or collaborate on. You can still open
                 this one in Spotify.
               </p>
             </section>
           ) : tracks.length === 0 ? (
-            <p className="text-sm text-foreground/60">This playlist has no track to show.</p>
+            <p className="text-sm text-muted">This playlist has no track to show.</p>
           ) : (
             <section className="flex flex-col gap-3">
               <input
@@ -132,9 +133,9 @@ export function PlaylistDetail({ id, platform }: { id: string; platform: Platfor
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filter by title or artist…"
                 aria-label="Filter tracks by title or artist"
-                className="h-10 rounded-lg border border-foreground/20 bg-background px-3 text-sm"
+                className={`${field} h-10`}
               />
-              <p className="text-sm text-foreground/60" role="status">
+              <p className="text-sm text-muted" role="status">
                 {terms.length
                   ? `${shown.length} of ${trackLabel(tracks.length)}`
                   : tracks.length < playlist.trackCount

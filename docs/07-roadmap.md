@@ -283,6 +283,30 @@
 
 ---
 
+## Phase DJ : retrouver et trier les sons (sprints 11 à 15)
+
+### Sprint 11 : style et structure
+- [x] Thème sombre par défaut, couleurs en variables, police Geist
+- [x] Barre latérale, composants communs, page « Sources », « set » à la place de « meta playlist »
+- [ ] Essai avec le vrai compte
+
+### Sprint 12 : téléchargement audio (yt-dlp)
+- [x] Backend : liens YouTube collés, m4a ou mp3, file d'attente, annulation
+- [x] Page « Downloads » : progression et dossier de destination
+- [ ] Essai réel avec une de mes vidéos
+
+### Sprint 13 : bibliothèque de sons
+- [ ] Tableau de tous les sons, tri et filtres
+- [ ] Genre, BPM, tonalité, tags, note et énergie ; tap tempo
+
+### Sprint 14 : BPM et tonalité automatiques
+- [ ] Test de couverture (ReccoBeats), puis intégration
+
+### Sprint 15 : préparation des sets
+- [ ] Panneau de set à côté de la bibliothèque, repères d'enchaînement
+
+---
+
 ## Backlog Phase 2 (Post-MVP)
 
 ### SoundCloud Avancé

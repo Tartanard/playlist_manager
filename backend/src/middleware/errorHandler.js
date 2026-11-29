@@ -34,7 +34,7 @@ function errorHandler(err, req, res, next) {
     res.status(status).json({
         error: message,
         // Machine-readable code for our own errors only (never leak codes of other libraries)
-        ...(['SpotifyError', 'SoundCloudError', 'MetaPlaylistError'].includes(err.name) && err.code && { code: err.code }),
+        ...(['SpotifyError', 'SoundCloudError', 'MetaPlaylistError', 'DownloadError'].includes(err.name) && err.code && { code: err.code }),
         ...(err.name === 'SpotifyError' && err.retryAfter != null && { retryAfter: err.retryAfter }),
         ...(process.env.NODE_ENV === 'development' && { stack: err.stack })
     });

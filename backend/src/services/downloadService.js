@@ -1,0 +1,395 @@
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const ytdlp = require('./ytdlp');
+const { parseYoutubeUrl } = require('../utils/youtubeUrl');
+const logger = require('../utils/logger');
+
+/**
+ * Audio downloads from YouTube links. The jobs are kept IN MEMORY (lost at restart), run one
+ * at a time, and are only visible to the user who asked for them.
+ *
+ * Each job downloads into its own folder, DOWNLOAD_DIR/.incomplete/<job id>: yt-dlp may reuse
+ * and delete a file with the same name it finds next to it. Only finished audio files are then
+ * moved into DOWNLOAD_DIR, and an existing file is never overwritten (its tags may have been edited).
+ */
+
+class DownloadError extends Error {
+    constructor(message, status, code) {
+        super(message);
+        this.name = 'DownloadError';
+        this.status = status;
+        this.code = code;
+    }
+}
+
+const FORMATS = ['m4a', 'mp3'];
+const STAGING = '.incomplete';
+const MAX_UNFINISHED = 20; // per user
+const MAX_FINISHED = 50; // per user
+
+const settings = {
+    idleTimeoutMs: 10 * 60 * 1000, // yt-dlp prints nothing: it hangs
+    killGraceMs: 5000, // between SIGTERM and SIGKILL
+    shutdownGraceMs: 2000
+};
+
+const jobsByUser = new Map(); // userId -> records, oldest first
+const queue = []; // records waiting, all users
+const partialCopies = new Set(); // files of DOWNLOAD_DIR being written
+let current = null; // { record, staging, finished: Promise }
+let stopping = false;
+
+const isUnfinished = (record) => record.job.status === 'queued' || record.job.status === 'running';
+
+/** DOWNLOAD_DIR (read at each call), or null when the downloads are not configured */
+function downloadDirectory() {
+    const configured = process.env.DOWNLOAD_DIR?.trim();
+    if (!configured) return null;
+    if (!path.isAbsolute(configured)) {
+        logger.warn('[Downloads] DOWNLOAD_DIR is ignored: it must be an absolute path');
+        return null;
+    }
+    return path.resolve(configured);
+}
+
+const view = ({ job }) => ({ ...job, files: [...job.files] });
+
+function list(userId) {
+    const directory = downloadDirectory();
+    if (!directory) return { enabled: false, directory: null, jobs: [] };
+    return { enabled: true, directory, jobs: (jobsByUser.get(userId) ?? []).map(view).reverse() };
+}
+
+function readRequest(body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        throw new DownloadError('A JSON object is expected', 400, 'invalid_body');
+    }
+    const { url, format = 'm4a', playlist = false } = body;
+    if (!FORMATS.includes(format)) {
+        throw new DownloadError(`format must be one of: ${FORMATS.join(', ')}`, 400, 'invalid_body');
+    }
+    if (typeof playlist !== 'boolean') {
+        throw new DownloadError('playlist must be true or false', 400, 'invalid_body');
+    }
+    const parsed = parseYoutubeUrl(url, playlist);
+    if (!parsed) {
+        throw new DownloadError('This is not a YouTube video or playlist link', 400, 'invalid_url');
+    }
+    return { url: parsed.url, format, playlist: parsed.playlist };
+}
+
+function create(userId, body) {
+    const directory = downloadDirectory();
+    if (!directory) {
+        throw new DownloadError('Downloads are not configured (DOWNLOAD_DIR)', 503, 'downloads_not_configured');
+    }
+    const request = readRequest(body);
+
+    const records = jobsByUser.get(userId) ?? [];
+    if (records.filter(isUnfinished).length >= MAX_UNFINISHED) {
+        throw new DownloadError('Too many downloads are waiting', 409, 'queue_full');
+    }
+
+    const record = {
+        userId,
+        directory,
+        process: null,
+        job: {
+            id: crypto.randomUUID(),
+            ...request,
+            status: 'queued',
+            progress: 0,
+            title: null,
+            itemIndex: null,
+            itemCount: null,
+            files: [],
+            error: null,
+            createdAt: new Date().toISOString(),
+            finishedAt: null
+        }
+    };
+    records.push(record);
+    jobsByUser.set(userId, records);
+    queue.push(record);
+    logger.info('[Downloads] Job added', { jobId: record.job.id, userId, url: request.url, format: request.format });
+
+    pump();
+    return view(record);
+}
+
+/** Keep the memory bounded: the oldest finished jobs of a user are forgotten */
+function prune(userId) {
+    const records = jobsByUser.get(userId);
+    if (!records) return;
+    let excess = records.filter((r) => !isUnfinished(r)).length - MAX_FINISHED;
+    if (excess <= 0) return;
+    jobsByUser.set(userId, records.filter((r) => isUnfinished(r) || excess-- <= 0));
+}
+
+function finish(record, status, error = null) {
+    record.job.status = status;
+    record.job.error = error;
+    record.job.finishedAt = new Date().toISOString();
+    if (status === 'done') record.job.progress = 100;
+    prune(record.userId);
+}
+
+/** Cancel an unfinished job, or remove a finished one from the list. Audio files are never deleted. */
+function remove(userId, id) {
+    const records = jobsByUser.get(userId) ?? [];
+    const index = records.findIndex((r) => r.job.id === id);
+    if (index === -1) throw new DownloadError('Download not found', 404, 'download_not_found');
+    const record = records[index];
+
+    if (!isUnfinished(record)) {
+        records.splice(index, 1);
+        return view(record);
+    }
+
+    const waiting = queue.indexOf(record);
+    if (waiting !== -1) queue.splice(waiting, 1);
+    record.process?.stop();
+    finish(record, 'cancelled');
+    logger.info('[Downloads] Job cancelled', { jobId: id, userId });
+    return view(record);
+}
+
+/** Copy that fails (EEXIST) instead of overwriting, and without chmod (refused on some drives) */
+async function copyExclusive(source, destination) {
+    const handle = await fs.promises.open(destination, 'wx');
+    partialCopies.add(destination);
+    try {
+        for await (const chunk of fs.createReadStream(source)) await handle.writeFile(chunk);
+        await handle.close();
+    } catch (error) {
+        await handle.close().catch(() => {});
+        await fs.promises.rm(destination, { force: true }).catch(() => {});
+        throw error;
+    } finally {
+        partialCopies.delete(destination);
+    }
+}
+
+/** @returns {Promise<boolean>} false when the destination already exists (it is left untouched) */
+async function moveWithoutOverwrite(source, destination) {
+    try {
+        try {
+            await fs.promises.link(source, destination); // atomic, never overwrites
+        } catch (error) {
+            if (error.code === 'EEXIST') return false;
+            // hard links refused by the file system, or another device
+            await copyExclusive(source, destination);
+        }
+    } catch (error) {
+        if (error.code === 'EEXIST') return false;
+        throw error;
+    }
+    await fs.promises.unlink(source).catch(() => {}); // the staging folder is removed anyway
+    return true;
+}
+
+/** Move a file reported by yt-dlp into the download folder */
+async function save(record, staging, reported) {
+    const source = path.resolve(staging, reported);
+    // only an audio file of the job's own folder, whatever the output says
+    if (path.dirname(source) !== staging || path.extname(source).toLowerCase() !== `.${record.job.format}`
+        || !(await fs.promises.lstat(source)).isFile()) {
+        throw new Error(`Unexpected file reported by yt-dlp: ${reported}`);
+    }
+
+    const name = path.basename(source);
+    const moved = await moveWithoutOverwrite(source, path.join(record.directory, name));
+    if (!moved) logger.info('[Downloads] File already there, kept as it is', { jobId: record.job.id, file: name });
+    if (!record.job.files.includes(name)) record.job.files.push(name);
+}
+
+/** Progress of the whole job. The last 10% of an item are its conversion. */
+function applyProgress(job, { percent, itemIndex, itemCount }) {
+    if (job.playlist) {
+        job.itemIndex = itemIndex;
+        job.itemCount = itemCount;
+    }
+    if (percent === null) return;
+    const count = (job.playlist && itemCount) || 1;
+    const index = (job.playlist && itemIndex) || 1;
+    advance(job, ((index - 1 + (percent / 100) * 0.9) / count) * 100);
+}
+
+// never goes back, and 100 only once the job is done
+function advance(job, value) {
+    job.progress = Math.max(job.progress, Math.min(99, Math.floor(value)));
+}
+
+/** Final status of a run that was not cancelled */
+function conclude(record, result, { saved, notSaved, staging }) {
+    const { job } = record;
+    const failed = result.spawnError || result.timedOut || result.code !== 0 || notSaved > 0;
+    if (failed) {
+        logger.warn('[Downloads] yt-dlp reported a problem', {
+            jobId: job.id,
+            code: result.code,
+            signal: result.signal,
+            timedOut: result.timedOut,
+            error: result.spawnError?.message,
+            output: result.log
+        });
+    }
+
+    if (result.spawnError) {
+        return finish(record, 'error', result.spawnError.code === 'ENOENT'
+            ? 'yt-dlp was not found. Install it or set YTDLP_PATH.'
+            : 'yt-dlp could not be started. Check YTDLP_PATH.');
+    }
+    if (result.timedOut) return finish(record, 'error', 'yt-dlp stopped responding and was stopped');
+    if (notSaved > 0 && saved === 0) {
+        return finish(record, 'error', 'The audio could not be saved in the download folder');
+    }
+
+    const lastError = result.errors.length
+        ? ytdlp.readableError(result.errors[result.errors.length - 1], [staging, record.directory])
+        : null;
+
+    if (saved > 0) {
+        if (result.code === 0 && notSaved === 0) return finish(record, 'done');
+        if (!job.playlist) return finish(record, 'done');
+        const expected = job.itemCount ?? 0;
+        const missing = expected > saved ? expected - saved : Math.max(result.errorCount, notSaved, 1);
+        return finish(record, 'done', `${missing} video${missing > 1 ? 's' : ''} could not be downloaded`);
+    }
+
+    if (lastError) return finish(record, 'error', lastError);
+    if (result.signal) return finish(record, 'error', 'yt-dlp was interrupted');
+    if (result.code !== 0) return finish(record, 'error', `yt-dlp failed (exit code ${result.code})`);
+    return finish(record, 'error', 'No audio was downloaded (live streams are not supported)');
+}
+
+async function runJob(record, staging) {
+    const { job } = record;
+    const counts = { saved: 0, notSaved: 0, staging };
+    let moves = Promise.resolve();
+    let result = null;
+
+    try {
+        await fs.promises.mkdir(staging, { recursive: true });
+        if (job.status !== 'running') return;
+
+        record.process = ytdlp.run({
+            url: job.url,
+            format: job.format,
+            playlist: job.playlist,
+            directory: staging,
+            idleTimeoutMs: settings.idleTimeoutMs,
+            killGraceMs: settings.killGraceMs,
+            onTitle: (title) => {
+                job.title = title;
+            },
+            onProgress: (progress) => applyProgress(job, progress),
+            onFile: (reported) => {
+                if (job.status !== 'running') return;
+                moves = moves.then(() => save(record, staging, reported)).then(
+                    () => {
+                        counts.saved++;
+                        const count = (job.playlist && job.itemCount) || 1;
+                        advance(job, (((job.playlist && job.itemIndex) || 1) / count) * 100);
+                    },
+                    (error) => {
+                        counts.notSaved++;
+                        logger.error('[Downloads] Cannot save a file', { jobId: job.id, error: error.message });
+                    }
+                );
+            }
+        });
+        result = await record.process.done;
+        await moves;
+    } catch (error) {
+        logger.error('[Downloads] Job failed', { jobId: job.id, error: error.stack });
+    } finally {
+        record.process = null;
+        await removeStaging(staging);
+    }
+
+    if (job.status !== 'running') return; // cancelled
+    if (!result) return finish(record, 'error', 'The download folder cannot be written to');
+    conclude(record, result, counts);
+    logger.info('[Downloads] Job finished', { jobId: job.id, status: job.status, files: job.files.length });
+}
+
+async function removeStaging(staging) {
+    try {
+        await fs.promises.rm(staging, { recursive: true, force: true, maxRetries: 3 });
+    } catch (error) {
+        logger.warn('[Downloads] Cannot remove a temporary folder', { error: error.message });
+    }
+    await fs.promises.rmdir(path.dirname(staging)).catch(() => {}); // only when empty
+}
+
+/** Start the next waiting job, if none is running */
+function pump() {
+    if (current || stopping) return;
+    const record = queue.shift();
+    if (!record) return;
+
+    record.job.status = 'running';
+    const staging = path.join(record.directory, STAGING, record.job.id);
+    current = { record, staging };
+    current.finished = runJob(record, staging)
+        .catch((error) => {
+            logger.error('[Downloads] Job failed', { jobId: record.job.id, error: error.stack });
+            if (record.job.status === 'running') finish(record, 'error', 'The download failed');
+        })
+        .finally(() => {
+            current = null;
+            pump();
+        });
+}
+
+/** Stop everything (server shutdown): nothing started by a job must survive the server */
+async function shutdown() {
+    stopping = true;
+    for (const record of queue.splice(0)) finish(record, 'cancelled');
+    if (!current) return;
+
+    const { record, staging, finished } = current;
+    if (isUnfinished(record)) finish(record, 'cancelled');
+    record.process?.stop();
+
+    let timer;
+    await Promise.race([
+        finished,
+        new Promise((resolve) => {
+            timer = setTimeout(resolve, settings.shutdownGraceMs);
+        })
+    ]);
+    clearTimeout(timer);
+    if (current?.record === record) {
+        record.process?.kill();
+        fs.rmSync(staging, { recursive: true, force: true });
+    }
+    for (const file of partialCopies) fs.rmSync(file, { force: true });
+}
+
+// last resort, when the process exits without shutdown()
+process.on('exit', () => current?.record.process?.kill());
+
+/** For the tests: stop everything and forget the jobs */
+async function reset() {
+    const running = current?.finished;
+    await shutdown();
+    await running;
+    jobsByUser.clear();
+    stopping = false;
+}
+
+module.exports = {
+    DownloadError,
+    list,
+    create,
+    remove,
+    shutdown,
+    reset,
+    moveWithoutOverwrite,
+    settings,
+    MAX_UNFINISHED,
+    MAX_FINISHED
+};

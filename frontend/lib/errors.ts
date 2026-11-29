@@ -29,6 +29,11 @@ export function errorFor(status: number, body: ApiError, fallback: string): Play
   if ((code === "source_not_found" || code === "source_not_accessible") && body.error) return { code, message: body.error };
   if (code === "not_in_playlist") return { code, message: "This track is no longer in the meta playlist." };
   if (code === "invalid_body" && body.error) return { code, message: body.error };
+  if (code === "downloads_not_configured") {
+    return { code, message: "Downloads are turned off. Set DOWNLOAD_DIR in backend/.env, then restart the backend." };
+  }
+  if (code === "download_not_found") return { code, message: "This download is no longer in the list." };
+  if (code === "queue_full") return { code, message: "Too many downloads are waiting. Wait for one to finish or cancel one." };
   if (code === "playlist_not_found") return { code, message: "This playlist was not found in your library." };
   if (code === "backend_unreachable") return { code, message: "The server is unreachable. Is the backend running?" };
   return { code, message: fallback };

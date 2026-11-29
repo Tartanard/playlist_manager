@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/Badge";
 import { platformNames, playlistHref } from "@/lib/platforms";
 import type { Track } from "@/types/playlist";
 
@@ -24,8 +25,8 @@ type Props = {
 /** One track row, 56px high (TrackList relies on it). No audio preview: Spotify no longer provides it reliably. */
 export function TrackItem({ track, number, playlists, showPlatform, children }: Props) {
   return (
-    <div className="flex h-14 items-center gap-3 border-b border-foreground/10 px-2">
-      {number !== undefined && <span className="w-10 shrink-0 text-right text-sm text-foreground/60">{number}</span>}
+    <div className="flex h-14 items-center gap-3 border-b border-line px-2">
+      {number !== undefined && <span className="w-10 shrink-0 text-right text-sm text-muted">{number}</span>}
       {track.imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={track.imageUrl} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded object-cover" />
@@ -44,7 +45,7 @@ export function TrackItem({ track, number, playlists, showPlatform, children }: 
             track.title
           )}
         </p>
-        <p className="truncate text-sm text-foreground/60">
+        <p className="truncate text-sm text-muted">
           {track.artist}
           {playlists && " · in "}
           {playlists?.map((p, i) => (
@@ -57,11 +58,11 @@ export function TrackItem({ track, number, playlists, showPlatform, children }: 
           ))}
         </p>
       </div>
-      {!playlists && <p className="hidden w-1/4 truncate text-sm text-foreground/60 md:block">{track.album}</p>}
+      {!playlists && <p className="hidden w-1/4 truncate text-sm text-muted md:block">{track.album}</p>}
       {showPlatform && (
-        <span className="shrink-0 rounded-full bg-foreground/10 px-2 py-0.5 text-xs">{platformNames[track.platform]}</span>
+        <Badge tone={track.platform === "soundcloud" ? "soundcloud" : "neutral"}>{platformNames[track.platform]}</Badge>
       )}
-      <span className={`shrink-0 text-sm tabular-nums text-foreground/60 ${showPlatform ? "hidden sm:inline" : ""}`}>
+      <span className={`shrink-0 text-sm tabular-nums text-muted ${showPlatform ? "hidden sm:inline" : ""}`}>
         {formatDuration(track.durationMs)}
       </span>
       {children}

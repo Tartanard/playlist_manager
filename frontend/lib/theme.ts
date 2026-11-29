@@ -1,4 +1,4 @@
-/** "system" follows the setting of the device. The resolved theme is on <html data-theme>. */
+/** Dark unless chosen otherwise; "system" follows the setting of the device. The resolved theme is on <html data-theme>. */
 export type ThemePreference = "system" | "light" | "dark";
 
 const KEY = "theme";
@@ -7,16 +7,17 @@ const CHANGED = "themechange";
 
 /** Runs in <head>, before the first paint (no flash of the wrong theme). */
 export const themeScript = `(function(){var t;try{t=localStorage.getItem("${KEY}")}catch(e){}
-if(t!=="light"&&t!=="dark")t=matchMedia("${DARK}").matches?"dark":"light";
+if(t==="system")t=matchMedia("${DARK}").matches?"dark":"light";
+else if(t!=="light")t="dark";
 document.documentElement.setAttribute("data-theme",t)})()`;
 
 // used when the browser refuses localStorage
-let fallback: ThemePreference = "system";
+let fallback: ThemePreference = "dark";
 
 export function themePreference(): ThemePreference {
   try {
     const stored = localStorage.getItem(KEY);
-    return stored === "light" || stored === "dark" ? stored : "system";
+    return stored === "light" || stored === "system" ? stored : "dark";
   } catch {
     return fallback;
   }
@@ -35,8 +36,7 @@ function apply() {
 export function setThemePreference(preference: ThemePreference) {
   fallback = preference;
   try {
-    if (preference === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, preference);
+    localStorage.setItem(KEY, preference);
   } catch {
     // kept in memory only
   }

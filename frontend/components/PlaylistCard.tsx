@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Badge } from "@/components/ui/Badge";
 import { platformNames, playlistHref } from "@/lib/platforms";
 import type { Playlist } from "@/types/playlist";
 
@@ -11,7 +12,7 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
   const notAccessible = playlist.accessible === false;
 
   return (
-    <article className="group relative flex h-full flex-col gap-3 rounded-xl border border-foreground/10 p-3 transition-colors hover:bg-foreground/5">
+    <article className="group relative flex h-full flex-col gap-3 rounded-xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-accent">
       <div className="relative aspect-square overflow-hidden rounded-lg bg-foreground/10">
         {playlist.imageUrl ? (
           // Spotify covers come from several CDNs: a plain <img> avoids maintaining an image allowlist
@@ -39,25 +40,25 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
             {playlist.name}
           </Link>
         </h3>
-        <p className="truncate text-sm text-foreground/60">
+        <p className="truncate text-sm text-muted">
           {/* a SoundCloud import without track list does not know the count */}
           {notAccessible && !playlist.trackCount ? platformNames[playlist.platform] : trackLabel(playlist.trackCount)}
           {playlist.ownerName && !playlist.isOwner ? ` · by ${playlist.ownerName}` : ""}
         </p>
         <div className="flex flex-wrap gap-1.5 pt-1">
           {playlist.platform !== "spotify" && (
-            <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-xs text-orange-700 dark:text-orange-400">
+            <Badge tone="soundcloud">
               {platformNames[playlist.platform]}
-            </span>
+            </Badge>
           )}
           {playlist.collaborative && (
-            <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-xs text-sky-700 dark:text-sky-400">
+            <Badge tone="info">
               Collaborative
-            </span>
+            </Badge>
           )}
           {notAccessible && (
-            <span
-              className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-800 dark:text-amber-400"
+            <Badge
+              tone="warning"
               title={
                 playlist.platform === "spotify"
                   ? "Spotify only lets this app read the tracks of playlists you own or collaborate on."
@@ -65,7 +66,7 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
               }
             >
               Tracks not accessible
-            </span>
+            </Badge>
           )}
         </div>
       </div>
@@ -76,7 +77,7 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
 /** Grey placeholder shown while the playlists load. */
 export function PlaylistCardSkeleton() {
   return (
-    <div className="flex animate-pulse flex-col gap-3 rounded-xl border border-foreground/10 p-3" aria-hidden="true">
+    <div className="flex animate-pulse flex-col gap-3 rounded-xl border border-line p-3" aria-hidden="true">
       <div className="aspect-square rounded-lg bg-foreground/10" />
       <div className="h-4 w-3/4 rounded bg-foreground/10" />
       <div className="h-3 w-1/2 rounded bg-foreground/10" />

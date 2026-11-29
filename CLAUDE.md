@@ -29,4 +29,4 @@ Backend Express + SQLite (`backend/`, port 4000), frontend Next.js (`frontend/`,
 
 - Ouvrir l'app sur `http://127.0.0.1:3001` : Spotify refuse `localhost`, et le port 3000 est pris sur la machine
 - SoundCloud : aucun contenu en base, seulement les liens et identifiants
-- YouTube est mis de côté
+- API YouTube mise de côté (pas d'OAuth Google) ; seul le téléchargement par lien collé (yt-dlp) existe

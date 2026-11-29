@@ -3,6 +3,7 @@ const logger = require('./utils/logger');
 const app = require('./app');
 const { initDatabase } = require('./db/init');
 const soundcloudLibrary = require('./services/soundcloudLibrary');
+const downloads = require('./services/downloadService');
 
 const PORT = process.env.PORT || 4000;
 
@@ -27,13 +28,15 @@ app.listen(PORT, process.env.HOST || undefined, (error) => {
     logger.info(`[Server] Playlist Finder API on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
 });
 
-// Graceful shutdown
-process.on('SIGTERM', () => {
-    logger.info('[Server] SIGTERM received, shutting down gracefully...');
-    process.exit(0);
-});
+// Graceful shutdown: running downloads are separate process groups, they must be stopped here
+let shuttingDown = false;
+function shutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info(`[Server] ${signal} received, shutting down gracefully...`);
+    downloads.shutdown()
+        .catch((error) => logger.error('[Server] Cannot stop the downloads', { error: error.message }))
+        .finally(() => process.exit(0));
+}
 
-process.on('SIGINT', () => {
-    logger.info('[Server] SIGINT received, shutting down gracefully...');
-    process.exit(0);
-});
+for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(signal, () => shutdown(signal));

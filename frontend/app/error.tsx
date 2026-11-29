@@ -13,10 +13,10 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   return (
     <main role="alert" className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-24 text-center">
       <h1 className="text-2xl font-semibold">Something went wrong</h1>
-      <p className="max-w-md text-sm text-foreground/60">This page could not be shown. Your playlists are not changed.</p>
+      <p className="max-w-md text-sm text-muted">This page could not be shown. Your playlists are not changed.</p>
       <Button onClick={() => retry()}>Try again</Button>
       <Link href="/dashboard" className="text-sm underline">
-        Back to my playlists
+        Back to my library
       </Link>
     </main>
   );

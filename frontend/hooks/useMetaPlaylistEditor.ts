@@ -44,7 +44,7 @@ export function useMetaPlaylistEditor(id: string, enabled: boolean) {
         const body = await res.json().catch(() => ({}));
         if (read !== latest.current) return;
         if (res.ok) setData(body as MetaPlaylistResponse);
-        else setLoadError(errorFor(res.status, body, "Could not load this meta playlist."));
+        else setLoadError(errorFor(res.status, body, "Could not load this set."));
       } catch (e) {
         if ((e as Error).name !== "AbortError") setLoadError(networkError);
       }
@@ -146,7 +146,7 @@ export function useMetaPlaylistEditor(id: string, enabled: boolean) {
       (current) => withTracks(current, tracks),
     );
 
-  const destroy = () => change("", { method: "DELETE" }, "Could not delete this meta playlist.", undefined, false);
+  const destroy = () => change("", { method: "DELETE" }, "Could not delete this set.", undefined, false);
 
   const retry = () => {
     setActionError(null);

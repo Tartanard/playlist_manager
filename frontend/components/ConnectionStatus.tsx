@@ -16,7 +16,7 @@ export function ConnectionStatus({ connected, username, onDisconnect, disabled }
         className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ${
           connected
             ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-            : "bg-foreground/10 text-foreground/70"
+            : "bg-foreground/10 text-muted"
         }`}
       >
         <SpotifyIcon className="h-4 w-4" />

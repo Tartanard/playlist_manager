@@ -9,14 +9,14 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 " +
+  "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent " +
   "disabled:cursor-not-allowed disabled:opacity-50";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-emerald-500 text-black hover:bg-emerald-400",
+  primary: "bg-accent text-accent-foreground hover:bg-accent-hover",
   secondary: "bg-foreground text-background hover:opacity-80",
-  outline: "border border-foreground/25 text-foreground hover:bg-foreground/10",
+  outline: "border border-line-strong text-foreground hover:bg-foreground/10",
 };
 
 const sizes: Record<ButtonSize, string> = {

@@ -1,6 +1,7 @@
 # Sprint 10 : Déploiement (en local)
 
 **Décision (2026-11-29)** : déploiement sur la machine seulement, pour le moment.
+**Docker reporté (2026-11-29)** : les cases non cochées sont suivies dans le backlog.
 
 ## Infrastructure
 - [ ] Dockerfile backend (écrit)

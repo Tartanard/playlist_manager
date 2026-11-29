@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { field } from "@/components/ui/styles";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { TrackListSkeleton } from "@/components/Skeleton";
@@ -17,8 +18,6 @@ import { useMetaPlaylistEditor } from "@/hooks/useMetaPlaylistEditor";
 import { useSpotifyAuth } from "@/hooks/useSpotifyAuth";
 import { trackKey, type MetaTrack } from "@/lib/metaTracks";
 import type { MetaPlaylist, Playlist, Track } from "@/types/playlist";
-
-const field = "rounded-lg border border-foreground/20 bg-background px-3 text-sm";
 
 type FormProps = {
   playlist: MetaPlaylist;
@@ -107,13 +106,13 @@ export function MetaPlaylistEditor({ id }: { id: string }) {
     const deleted = await destroy();
     setConfirming(false);
     if (!deleted) return;
-    toast.success("Meta playlist deleted");
+    toast.success("Set deleted");
     router.replace("/dashboard");
   }
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
-      <Link href={`/meta/${encodeURIComponent(id)}`} className="text-sm text-foreground/60 hover:underline">
+      <Link href={`/meta/${encodeURIComponent(id)}`} className="text-sm text-muted hover:underline">
         ← Back to the playlist
       </Link>
 
@@ -124,7 +123,7 @@ export function MetaPlaylistEditor({ id }: { id: string }) {
       ) : (
         <>
           <header className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight">Edit meta playlist</h1>
+            <h1 className="text-3xl font-semibold tracking-tight">Edit set</h1>
             <Button variant="outline" onClick={() => setConfirming(true)} disabled={busy}>
               Delete playlist
             </Button>
@@ -132,20 +131,20 @@ export function MetaPlaylistEditor({ id }: { id: string }) {
 
           <DetailsForm key={data.playlist.id} playlist={data.playlist} busy={busy} onSave={rename} />
 
-          <details className="rounded-lg border border-foreground/10 px-3 py-2">
+          <details className="rounded-lg border border-line px-3 py-2">
             <summary className="cursor-pointer text-sm font-medium">Add a playlist</summary>
             <div className="flex flex-col gap-2 pt-3">
-              <p className="text-sm text-foreground/60">Its tracks are copied at the end of the meta playlist.</p>
+              <p className="text-sm text-muted">Its tracks are copied at the end of the set.</p>
               <PlaylistPicker enabled={authenticated} disabled={busy} onAdd={takePlaylist} />
             </div>
           </details>
           <section className="flex flex-col gap-2">
             <h2 className="text-xl font-semibold">{trackLabel(data.tracks.length)}</h2>
-            <p className="text-sm text-foreground/60" role="status">
+            <p className="text-sm text-muted" role="status">
               {busy ? "Saving…" : "Drag a track by its handle to move it. Changes to tracks are saved at once."}
             </p>
             {data.soundcloudLoading && (
-              <p className="text-sm text-foreground/60" role="status">
+              <p className="text-sm text-muted" role="status">
                 Reading SoundCloud tracks…
               </p>
             )}
@@ -163,7 +162,7 @@ export function MetaPlaylistEditor({ id }: { id: string }) {
           <ConfirmDialog
             open={confirming}
             title={`Delete “${data.playlist.name}”?`}
-            message="The meta playlist is deleted for good. Your Spotify and SoundCloud playlists are not changed."
+            message="The set is deleted for good. Your Spotify and SoundCloud playlists are not changed."
             confirmLabel={busy ? "Deleting…" : "Delete"}
             busy={busy}
             onConfirm={confirmDelete}

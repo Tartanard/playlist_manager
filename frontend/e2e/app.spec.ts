@@ -35,9 +35,9 @@ test("dashboard, search without accents and playlist detail", async ({ page }) =
 
 test("create, edit, reorder and delete a meta playlist", async ({ page }) => {
   await createMeta(page, "Holidays");
-  await expect(toast(page, "Meta playlist created")).toBeVisible();
+  await expect(toast(page, "Set created")).toBeVisible();
   // 3 + 120 tracks, one of them in both playlists
-  await expect(page.getByText("Meta playlist · 122 tracks")).toBeVisible();
+  await expect(page.getByText("Set · 122 tracks")).toBeVisible();
 
   await page.getByRole("link", { name: "Edit" }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Summer");
@@ -62,7 +62,7 @@ test("create, edit, reorder and delete a meta playlist", async ({ page }) => {
 
   await page.getByRole("button", { name: "Delete playlist" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-  await expect(toast(page, "Meta playlist deleted")).toBeVisible();
+  await expect(toast(page, "Set deleted")).toBeVisible();
   await expect(page).toHaveURL("/dashboard");
   await expect(page.getByRole("link", { name: "Summer" })).toHaveCount(0);
 });
@@ -84,6 +84,8 @@ test("the chosen theme is applied and kept after a reload", async ({ page }) => 
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/dashboard");
   const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("combobox", { name: "Theme" }).selectOption("light");
   await expect(html).toHaveAttribute("data-theme", "light");
 
   await page.getByRole("combobox", { name: "Theme" }).selectOption("dark");
@@ -98,6 +100,17 @@ test("the chosen theme is applied and kept after a reload", async ({ page }) => 
   await expect(html).toHaveAttribute("data-theme", "dark");
 });
 
+test("dark by default, and the sidebar leads to the sets and the sources", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await createMeta(page, "Club night");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  await page.getByRole("link", { name: "Sources" }).click();
+  await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Sets" }).getByRole("link", { name: /Club night/ }).click();
+  await expect(page.getByRole("heading", { name: "Club night" })).toBeVisible();
+});
+
 test("unknown address", async ({ page }) => {
   await page.goto("/nothing-here");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
@@ -109,7 +122,7 @@ test.describe("on a phone", () => {
   test("no page scrolls sideways", async ({ page }, testInfo) => {
     await createMeta(page, "A meta playlist with a rather long name for a phone");
     const meta = new URL(page.url()).pathname;
-    const pages = ["/", "/dashboard", "/playlists/road", "/playlists/ete", "/meta/create", meta, `${meta}/edit`];
+    const pages = ["/", "/dashboard", "/sources", "/downloads", "/playlists/road", "/playlists/ete", "/meta/create", meta, `${meta}/edit`];
     for (const [i, url] of pages.entries()) {
       await page.goto(url);
       await page.waitForLoadState("networkidle");
