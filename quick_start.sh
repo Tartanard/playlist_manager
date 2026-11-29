@@ -135,15 +135,17 @@ start_app() {
     4. Followed playlists should show "Tracks not accessible"
     5. Click a playlist card: its tracks are listed and scroll smoothly
     6. Search for a track or artist without typing the accents; try the sort menu
-    7. Add your SoundCloud profile link: likes and playlists appear; try "Refresh SoundCloud"
-    8. Create a meta playlist: add a base playlist, then others (Spotify and SoundCloud); reorder them, Save.
+    7. In "Sources", add your SoundCloud profile link: likes and playlists appear; try "Refresh SoundCloud"
+    8. "+ New set": add a base playlist, then others (Spotify and SoundCloud); reorder them, Save.
        The base comes first and a track present twice is kept once
-    9. Create another one with single tracks only
-   10. Edit it: add a playlist (added / skipped counts), rename, drag tracks (also on a touch screen), remove one
-   11. Delete a meta playlist (a confirmation is asked)
-   12. Choose "Dark theme" at the top right, reload, then go back to "System theme"
-   13. Make the window narrow (or use a phone-sized view): no page scrolls sideways
-   14. Go back to the home page and try "Disconnect"
+    9. Create another set with single tracks only
+   10. "Edit set": add a playlist (added / skipped counts), rename, drag tracks (also on a touch screen), remove one
+   11. Delete a set (a confirmation is asked)
+   12. The theme is dark by default: choose another one at the bottom of the sidebar, then reload
+   13. Make the window narrow (or use a phone-sized view): "Menu" opens the sidebar, no page scrolls sideways
+   14. In "Downloads", paste the link of one of your videos (m4a, then mp3): both files are in the shown folder.
+       Try a playlist, and "Cancel" on a long video
+   15. In "Sources", try "Disconnect"
 
   Logs: logs/backend.log and logs/frontend.log (shown below)
   Press Ctrl+C to stop.

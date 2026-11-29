@@ -1,5 +1,8 @@
 # Roadmap de développement
 
+> L'état réel des sprints est dans [suivi/STATUS.md](./suivi/STATUS.md) : les cases des sprints 1 et 2, pourtant
+> terminés, n'ont jamais été cochées ici.
+
 ## Sprint 1 : Setup & Infrastructure (Semaine 1)
 
 ### Backend
@@ -288,12 +291,13 @@
 ### Sprint 11 : style et structure
 - [x] Thème sombre par défaut, couleurs en variables, police Geist
 - [x] Barre latérale, composants communs, page « Sources », « set » à la place de « meta playlist »
-- [ ] Essai avec le vrai compte
+- [x] Essai avec le vrai compte
 
 ### Sprint 12 : téléchargement audio (yt-dlp)
 - [x] Backend : liens YouTube collés, m4a ou mp3, file d'attente, annulation
 - [x] Page « Downloads » : progression et dossier de destination
-- [ ] Essai réel avec une de mes vidéos
+- [x] Essai réel avec une de mes vidéos
+- [ ] Revue de code et de sécurité — reportée
 
 ### Sprint 13 : bibliothèque de sons
 - [ ] Tableau de tous les sons, tri et filtres

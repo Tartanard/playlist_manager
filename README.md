@@ -1,11 +1,12 @@
 # Playlist Finder
 
-Application web pour réunir ses playlists Spotify et SoundCloud et en composer des meta-playlists.
-YouTube est prévu mais mis de côté.
+Application web pour réunir ses playlists Spotify et SoundCloud, en composer des sets, et télécharger en m4a ou
+mp3 ses propres vidéos YouTube (ou des contenus libres) à partir d'un lien. L'API YouTube est mise de côté.
 
 ## Démarrage
 
-Prérequis : Node.js 20+, npm, curl.
+Prérequis : Node.js 20+, npm, curl. Pour les téléchargements : Node.js 22+, ffmpeg et yt-dlp
+(voir [Déploiement en local](./docs/12-deploiement.md)).
 
 ```bash
 cp backend/.env.example backend/.env
@@ -25,6 +26,8 @@ Valeurs obligatoires :
 - `backend/.env` : `ENCRYPTION_KEY`, `INTERNAL_API_SECRET`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`,
   `SPOTIFY_REDIRECT_URI`
 - `frontend/.env.local` : `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `INTERNAL_API_SECRET` (identique au backend)
+
+Facultatif, dans `backend/.env` : `DOWNLOAD_DIR` (sans lui, les téléchargements sont désactivés) et `YTDLP_PATH`.
 
 L'application Spotify se crée sur https://developer.spotify.com/dashboard.
 

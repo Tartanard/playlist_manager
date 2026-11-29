@@ -19,6 +19,7 @@
 - [ ] Images Docker : le frontend et le backend ne redémarrent pas sur un healthcheck en échec
 
 ## Téléchargement (Sprint 12)
+- [ ] Revue de code et de sécurité (reportée à la clôture du sprint, le 2026-11-29)
 - [ ] Docker : ajouter yt-dlp et ffmpeg, monter le dossier de destination
 - [ ] Vidéos privées (cookies du navigateur)
 - [ ] Historique des téléchargements conservé après redémarrage

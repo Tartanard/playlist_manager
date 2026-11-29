@@ -166,3 +166,31 @@ paths:
                 - { $ref: "#/components/schemas/Ref" }
                 - { type: object, properties: { position: { type: integer, minimum: 0 } } }
       responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/downloads:
+    get:
+      summary: "Dossier et téléchargements : {enabled, directory, jobs}"
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+    post:
+      summary: Télécharger un lien YouTube
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+                format: { type: string, enum: [m4a, mp3], default: m4a }
+                playlist: { type: boolean, default: false }
+      responses:
+        "202": { description: "Accepté : {job}" }
+        "400": { description: invalid_url ou invalid_body }
+        "409": { description: queue_full }
+        "503": { description: downloads_not_configured }
+  /api/downloads/{id}:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    delete:
+      summary: Annuler un téléchargement en cours, ou retirer de la liste un téléchargement fini (fichiers gardés)
+      responses:
+        "200": { $ref: "#/components/responses/ok" }
+        "404": { description: download_not_found }

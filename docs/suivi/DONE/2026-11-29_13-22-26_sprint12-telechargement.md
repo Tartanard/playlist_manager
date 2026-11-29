@@ -7,8 +7,8 @@ Pas d'API YouTube ni de connexion Google. Les sprints DJ suivants sont renuméro
 - [x] Backend : validation des liens, file d'attente, annulation, aucun fichier écrasé
 - [x] Page « Downloads » (BFF, progression, erreurs)
 - [x] Tests (`./quick_start.sh test` et `e2e`)
-- [ ] Revue de code et de sécurité
-- [ ] Essai réel avec une de mes vidéos
+- [ ] Revue de code et de sécurité (reportée au [backlog](../backlog.md))
+- [x] Essai réel avec une de mes vidéos (2026-11-29)
 
 Dossier de destination : `DOWNLOAD_DIR` dans `backend/.env` (dossier Musique de Windows).
 
@@ -22,9 +22,6 @@ Branche `sprint11-style-structure` (sprints 11 et 12, pas encore fusionnée dans
 3. Dans `backend/.env`, adapter `DOWNLOAD_DIR` et `YTDLP_PATH` : les chemins sont propres à chaque machine
 4. `./quick_start.sh test` puis `./quick_start.sh e2e`
 
-## Reste à faire
+## Clôture
 
-- Revue de code et de sécurité (non faite)
-- Essai réel depuis la page, dont l'écriture dans un dossier Windows (`/mnt/c`) et une vraie playlist
-  (jamais essayées ; seuls une vidéo libre en m4a/mp3 et une annulation l'ont été, hors page)
-- Essai réel du sprint 11 avec le vrai compte
+Clos le 2026-11-29 après essai réel. La revue de code et de sécurité n'est pas faite : elle est reportée au backlog.

@@ -8,6 +8,6 @@ Premier sprint de la phase DJ (11 à 15) : téléchargement, bibliothèque de so
 - [x] Page « Sources » (Spotify et SoundCloud)
 - [x] « Meta playlist » renommé « set » à l'écran
 - [x] Tests (`./quick_start.sh test` et `e2e`)
-- [ ] Essai avec le vrai compte
+- [x] Essai avec le vrai compte (2026-11-29)
 
 Les playlists dans la barre latérale (filtre de la bibliothèque) viennent au Sprint 13.
