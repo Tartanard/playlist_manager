@@ -12,13 +12,12 @@
 | 7 | Meta-playlists : création | ✅ Validé avec un vrai compte | [rapport](DONE/2026-11-28_18-07-01_sprint7-meta-playlists.md) |
 | 8 | Meta-playlists : gestion | ✅ Validé avec un vrai compte | [rapport](DONE/2026-11-28_22-50-29_sprint8-meta-playlists-gestion.md) |
 | 8 bis | Meta-playlists à partir de playlists | ✅ Validé avec un vrai compte | [rapport](DONE/2026-11-28_22-53-11_sprint8bis-meta-playlists-combinaison.md) |
-| 9 | Polish, UX, tests frontend | 🧪 Codé, essai réel à faire | [suivi](TODO/2026-11-29_00-00-00_sprint9-polish-ux.md) |
+| 9 | Polish, UX, tests frontend | ✅ Validé avec un vrai compte | [rapport](DONE/2026-11-29_00-00-00_sprint9-polish-ux.md) |
 | 10 | Déploiement en local | 🧪 Docker à essayer | [suivi](TODO/2026-11-29_00-00-01_sprint10-deploiement-local.md) |
 
 ## Prochaines étapes
 
-1. Essayer `./quick_start.sh prod` avec le vrai compte (Sprint 9)
-2. Installer Docker Compose et essayer les conteneurs (Sprint 10)
+1. Installer Docker Compose et essayer les conteneurs (Sprint 10)
 
 ## Limites connues
 
