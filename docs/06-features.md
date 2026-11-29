@@ -123,6 +123,7 @@ En tant qu'utilisateur, je veux créer une meta-playlist qui combine des morceau
 - [ ] Bouton "Create Meta Playlist"
 - [ ] Formulaire : nom, description
 - [ ] Possibilité d'ajouter des morceaux depuis n'importe quelle source
+- [ ] Combinaison de playlists : une playlist de base, puis d'autres ajoutées à la suite
 - [ ] Prévisualisation en temps réel
 - [ ] Sauvegarde de la meta-playlist
 

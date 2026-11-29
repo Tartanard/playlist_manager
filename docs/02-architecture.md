@@ -50,7 +50,7 @@
 
 ```
 playlist_finder/
-├── PLAN/                      # Documentation et spécifications
+├── docs/                      # Spécifications et suivi
 ├── backend/
 │   ├── src/
 │   │   ├── config/           # Configuration (DB, OAuth clients)

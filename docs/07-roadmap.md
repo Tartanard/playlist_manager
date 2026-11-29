@@ -100,7 +100,7 @@
 
 > **2026-11-28** : tout ce qui concerne YouTube est mis de côté (les cases restent non cochées).
 > SoundCloud : likes et playlists d'un profil, contenu en mémoire seulement, seuls les liens en base (voir
-> `PLAN/04`).
+> `docs/04`).
 
 ## Sprint 5 : Authentification YouTube + SoundCloud Setup (Semaine 5)
 
@@ -199,21 +199,39 @@
 ### Backend
 - [x] Endpoint GET `/meta-playlists` (liste)
 - [x] Endpoint GET `/meta-playlists/:id` (détail)
-- [ ] Endpoint PUT `/meta-playlists/:id` (modifier)
-- [ ] Endpoint DELETE `/meta-playlists/:id/tracks/:trackId` (retirer track)
-- [ ] Endpoint PUT `/meta-playlists/:id/reorder` (réorganiser)
-- [ ] Endpoint DELETE `/meta-playlists/:id` (supprimer)
+- [x] Endpoint PUT `/meta-playlists/:id` (modifier)
+- [x] Endpoint DELETE `/meta-playlists/:id/tracks/:platform/:trackId` (retirer track)
+- [x] Endpoint PUT `/meta-playlists/:id/reorder` (réorganiser)
+- [x] Endpoint DELETE `/meta-playlists/:id` (supprimer)
 
 ### Frontend
-- [ ] Affichage meta-playlists dans dashboard (badge [Meta])
-- [ ] Page `/meta/[id]/edit`
-- [ ] Drag & drop pour réorganiser tracks (dnd-kit)
-- [ ] Bouton "Delete Track"
-- [ ] Modal de confirmation de suppression
+- [x] Affichage meta-playlists dans dashboard (badge [Meta])
+- [x] Page `/meta/[id]/edit`
+- [x] Drag & drop pour réorganiser tracks (dnd-kit)
+- [x] Bouton "Delete Track"
+- [x] Modal de confirmation de suppression
 
 ### Tests
-- [ ] Réorganisation de 100+ tracks
-- [ ] Suppression avec rollback
+- [x] Réorganisation de 100+ tracks
+- [x] Suppression avec rollback
+
+---
+
+## Sprint 8 bis (correctif) : Meta-playlists à partir de playlists
+
+> Une meta-playlist peut combiner une playlist de base et d'autres playlists, pas seulement des morceaux isolés.
+
+### Backend
+- [x] `sources` à la création (la première = base)
+- [x] Endpoint POST `/meta-playlists/:id/sources`
+- [x] Ordre conservé, doublons ignorés, tout ou rien
+
+### Frontend
+- [x] `/meta/create` : playlist de base + autres playlists
+- [x] `/meta/[id]/edit` : « Ajouter une playlist »
+
+### Tests
+- [x] Combinaison multi-plateformes, plus de 500 morceaux, source inaccessible
 
 ---
 

@@ -1,4 +1,4 @@
-# PLAN - Documentation du projet Playlist Finder
+# Documentation du projet Playlist Finder
 
 Bienvenue dans la documentation complète du projet Playlist Finder.
 
@@ -46,32 +46,24 @@ Bienvenue dans la documentation complète du projet Playlist Finder.
    - Timeline résumée
    - Backlog post-MVP
 
-8. **[08-soundcloud-integration.md](./08-soundcloud-integration.md)** ⭐ NOUVEAU
-   - Guide complet d'implémentation SoundCloud
-   - Service Backend avec stratégie hybride
-   - Routes API et exemples de code
-   - Intégration Frontend (Widget API)
-   - Tests et déploiement
-
-9. **[09-quick-start-soundcloud.md](./09-quick-start-soundcloud.md)** ⭐ NOUVEAU
-   - Démarrage rapide SoundCloud (< 10 min)
-   - Configuration minimale
-   - Tests basiques
-
-10. **[10-testing-strategy.md](./10-testing-strategy.md)** 🧪 NOUVEAU
+8. **[10-testing-strategy.md](./10-testing-strategy.md)**
    - Stratégie complète de tests
    - Tests unitaires, intégration, E2E
    - Configuration Jest + Playwright
    - Tests de performance
    - CI/CD et métriques de qualité
 
+## Suivi et archive
+
+- [suivi/](./suivi/STATUS.md) : état d'avancement, TODO, DONE, [backlog](./suivi/backlog.md)
+- [archive/](./archive/) : documents périmés, gardés pour l'historique (guides SoundCloud d'origine `08` et `09`,
+  ancien changelog de la documentation)
+
 ## Points importants
 
-### ✅ SoundCloud dans le MVP
-L'API publique SoundCloud est fermée depuis 2021, **mais nous avons trouvé une solution !** Pour le MVP, nous utilisons une **approche hybride** :
-- **Méthode primaire** : `soundcloud-core` (npm package, maintenu en 2026)
-- **Fallback légal** : Widget/oEmbed API (officiel)
-- SoundCloud est maintenant inclus dès le **Sprint 5-6** du MVP
+### SoundCloud
+Accès non officiel via `soundcloud-core`, repli oEmbed. Seuls les liens sont en base, le contenu reste en mémoire
+(voir `04-api-integrations.md`).
 
 ### ⚠️ Téléchargement
 Le téléchargement de morceaux peut violer les CGU des plateformes. Des alternatives légales sont proposées dans `06-features.md`.
@@ -84,8 +76,4 @@ Le téléchargement de morceaux peut violer les CGU des plateformes. Des alterna
 
 ## Prochaines étapes
 
-Consultez `07-roadmap.md` pour le planning détaillé.
-
-**Sprint 1 (Semaine 1)** : Setup infrastructure Backend + Frontend
-
-Bon développement ! 🚀
+Voir [suivi/STATUS.md](./suivi/STATUS.md) et `07-roadmap.md`.
