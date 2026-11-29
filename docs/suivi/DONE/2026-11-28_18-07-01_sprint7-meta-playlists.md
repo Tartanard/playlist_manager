@@ -1,4 +1,4 @@
-# 📋 TODO - Sprint 7 : Meta-playlists (création)
+# ✅ DONE - Sprint 7 : Meta-playlists (création)
 
 **Date de création** : 2026-11-28 18:07:01
 **Détail** : `docs/07-roadmap.md` (Sprint 7)
@@ -11,7 +11,7 @@
   (pas de contenu en base ; titre relu à l'affichage, peut manquer)
 - [x] Frontend : page `/meta/create`, recherche multi-plateformes, « Add to Meta Playlist »
 - [x] Page `/meta/[id]` en lecture seule et liste sur le dashboard (avancé du Sprint 8)
-- [ ] Essai avec le vrai compte, puis passage en DONE
+- [x] Essai avec le vrai compte : validé par l'utilisateur le 2026-11-29
 
 ## ⏸️ Mis de côté
 - YouTube (Sprints 5-6)
