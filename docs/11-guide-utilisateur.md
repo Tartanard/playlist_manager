@@ -39,8 +39,9 @@ Pour ses propres vidéos YouTube ou des contenus sous licence libre.
 3. Pour toute une playlist à partir d'un lien de vidéo, cocher « Download the whole playlist »
 
 Les fichiers arrivent dans le dossier affiché sur la page. Un fichier déjà présent n'est jamais écrasé. « Cancel »
-arrête un téléchargement ; « Remove » retire la ligne sans supprimer les fichiers. La liste est vidée au
-redémarrage du serveur. Les vidéos privées ne sont pas accessibles.
+arrête un téléchargement ; « Remove » retire la ligne sans supprimer les fichiers. La liste « Your downloads »
+est vidée au redémarrage du serveur, mais « Files in the folder » affiche toujours les fichiers m4a et mp3
+du dossier (sans les sous-dossiers). Les vidéos privées ne sont pas accessibles.
 
 ## Apparence
 En bas de la barre à gauche : thème sombre (par défaut), clair ou celui du système.

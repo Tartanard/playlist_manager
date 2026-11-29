@@ -99,15 +99,54 @@ describe('access and configuration', () => {
         else process.env.DOWNLOAD_DIR = value;
 
         const res = await get().expect(200);
-        expect(res.body).toEqual({ enabled: false, directory: null, jobs: [] });
+        expect(res.body).toEqual({ enabled: false, directory: null, jobs: [], files: [] });
         const refused = await post({ url: watch(ID) }).expect(503);
         expect(refused.body).toMatchObject({ code: 'downloads_not_configured', error: expect.any(String) });
     });
 
     test('says where the files go, without creating the folder yet', async () => {
         const res = await get().expect(200);
-        expect(res.body).toEqual({ enabled: true, directory, jobs: [] });
+        expect(res.body).toEqual({ enabled: true, directory, jobs: [], files: [] });
         expect(fs.existsSync(directory)).toBe(false);
+    });
+});
+
+describe('files of the folder', () => {
+    const listed = async () => (await get().expect(200)).body.files;
+    const write = (name, date) => {
+        const file = path.join(directory, name);
+        fs.writeFileSync(file, 'audio');
+        fs.utimesSync(file, new Date(date), new Date(date));
+    };
+
+    test('are still listed after a restart', async () => {
+        await download({ url: watch(ID) });
+        await downloads.reset(); // the jobs are forgotten, like at a restart
+
+        const res = await get().expect(200);
+        expect(res.body.jobs).toEqual([]);
+        expect(res.body.files).toEqual([
+            { name: `Fake song ${ID} [${ID}].m4a`, size: expect.any(Number), modifiedAt: expect.any(String) }
+        ]);
+    });
+
+    test('are the audio files only, the most recent first', async () => {
+        fs.mkdirSync(path.join(directory, '.incomplete', 'job'), { recursive: true });
+        fs.mkdirSync(path.join(directory, 'folder.m4a'));
+        fs.writeFileSync(path.join(directory, '.incomplete', 'job', 'partial.m4a'), '');
+        write('old.mp3', '2026-01-01T00:00:00Z');
+        write('new.M4A', '2026-02-01T00:00:00Z');
+        write('cover.jpg', '2026-03-01T00:00:00Z');
+
+        expect(await listed()).toEqual([
+            { name: 'new.M4A', size: 5, modifiedAt: '2026-02-01T00:00:00.000Z' },
+            { name: 'old.mp3', size: 5, modifiedAt: '2026-01-01T00:00:00.000Z' }
+        ]);
+    });
+
+    test('are null when the folder cannot be read', async () => {
+        fs.writeFileSync(directory, 'not a folder');
+        expect(await listed()).toBeNull();
     });
 });
 
@@ -221,7 +260,7 @@ describe('downloading', () => {
 
         const args = JSON.parse(fs.readFileSync(process.env.FAKE_YTDLP_ARGS_FILE, 'utf8'));
         expect(args.slice(-2)).toEqual(['--', watch(ID)]);
-        expect(args).toEqual(expect.arrayContaining(['--ignore-config', '--no-playlist', '--windows-filenames',
+        expect(args).toEqual(expect.arrayContaining(['--ignore-config', '--no-playlist', '--windows-filenames', '--no-mtime',
             `node:${process.execPath}`, 'bestaudio[ext=mp3]/bestaudio/best']));
         expect(args[args.indexOf('--paths') + 1]).toBe(staging(job.id));
         expect(args).not.toContain('--playlist-items');

@@ -40,8 +40,15 @@ test("a successful download shows its file, and can be removed from the list", a
   await expect(done.getByRole("heading", { name: "Fake song abcdefghijk" })).toBeVisible();
   await expect(done.getByRole("list", { name: "Files" }).getByRole("listitem")).toContainText(/\.m4a$/);
 
+  const folder = page.getByRole("list", { name: "Files in the folder" });
+  const saved = folder.getByText("Fake song abcdefghijk [abcdefghijk].m4a");
+  await expect(saved).toBeVisible();
+
   await done.getByRole("button", { name: /^Remove/ }).click();
   await expect(done).toHaveCount(0);
+  // the file is read from the folder: it stays without its job
+  await page.reload();
+  await expect(saved).toBeVisible();
 });
 
 test("an invalid link shows an error", async ({ page }) => {
@@ -92,7 +99,7 @@ test("a slow download is followed through a failed poll, then cancelled", async 
 });
 
 test("without a download folder, the form is disabled and says what to set", async ({ page }) => {
-  await page.route("**/api/downloads", (route) => route.fulfill({ json: { enabled: false, directory: null, jobs: [] } }));
+  await page.route("**/api/downloads", (route) => route.fulfill({ json: { enabled: false, directory: null, jobs: [], files: [] } }));
   await page.goto("/downloads");
   await expect(page.getByRole("status").filter({ hasText: "DOWNLOAD_DIR" })).toContainText("backend/.env");
   await expect(link(page)).toBeDisabled();
@@ -112,6 +119,7 @@ test("long links and file names do not make a phone scroll sideways", async ({ p
           { ...base, id: "1", url: video(long), status: "running", progress: 42.4, title: null, itemIndex: 2, itemCount: 5, files: [], error: null },
           { ...base, id: "2", url: video("b"), status: "done", progress: 100, title: long, itemIndex: 5, itemCount: 5, files: [`${long}.m4a`], error: long },
         ],
+        files: [{ name: `${long}.m4a`, size: 5_530_009, modifiedAt: new Date().toISOString() }],
       },
     }),
   );

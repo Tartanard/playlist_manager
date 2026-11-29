@@ -7,7 +7,8 @@ const logger = require('../utils/logger');
 
 /**
  * Audio downloads from YouTube links. The jobs are kept IN MEMORY (lost at restart), run one
- * at a time, and are only visible to the user who asked for them.
+ * at a time, and are only visible to the user who asked for them. The audio files themselves are
+ * read from DOWNLOAD_DIR, so they stay listed after a restart (the folder is shared by all users).
  *
  * Each job downloads into its own folder, DOWNLOAD_DIR/.incomplete/<job id>: yt-dlp may reuse
  * and delete a file with the same name it finds next to it. Only finished audio files are then
@@ -55,10 +56,40 @@ function downloadDirectory() {
 
 const view = ({ job }) => ({ ...job, files: [...job.files] });
 
-function list(userId) {
+/**
+ * Audio files at the root of the download folder, most recently modified first.
+ * @returns {Promise<Array<{name: string, size: number, modifiedAt: string}>|null>} null: unreadable folder
+ */
+async function listFiles(directory) {
+    let entries;
+    try {
+        entries = await fs.promises.readdir(directory, { withFileTypes: true });
+    } catch (error) {
+        if (error.code === 'ENOENT') return []; // created by the first download
+        logger.warn('[Downloads] Cannot read the download folder', { error: error.message });
+        return null;
+    }
+
+    const files = await Promise.all(entries.map(async (entry) => {
+        const file = path.join(directory, entry.name);
+        const format = path.extname(entry.name).slice(1).toLowerCase();
+        if (!entry.isFile() || !FORMATS.includes(format) || partialCopies.has(file)) return null;
+        try {
+            const { size, mtime } = await fs.promises.stat(file);
+            return { name: entry.name, size, modifiedAt: mtime.toISOString() };
+        } catch {
+            return null; // removed in the meantime
+        }
+    }));
+    return files.filter(Boolean).sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+}
+
+async function list(userId) {
     const directory = downloadDirectory();
-    if (!directory) return { enabled: false, directory: null, jobs: [] };
-    return { enabled: true, directory, jobs: (jobsByUser.get(userId) ?? []).map(view).reverse() };
+    if (!directory) return { enabled: false, directory: null, jobs: [], files: [] };
+    // the jobs first: the files of a job seen as done (the last poll) are then in the folder
+    const jobs = (jobsByUser.get(userId) ?? []).map(view).reverse();
+    return { enabled: true, directory, jobs, files: await listFiles(directory) };
 }
 
 function readRequest(body) {

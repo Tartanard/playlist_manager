@@ -21,12 +21,22 @@ export interface DownloadJob {
   finishedAt: string | null;
 }
 
+/** an audio file of the download folder */
+export interface DownloadedFile {
+  name: string;
+  /** bytes */
+  size: number;
+  modifiedAt: string;
+}
+
 export interface DownloadsResponse {
   /** false: DOWNLOAD_DIR is not set on the backend */
   enabled: boolean;
   directory: string | null;
   /** newest first */
   jobs: DownloadJob[];
+  /** most recent first; null: the folder cannot be read */
+  files: DownloadedFile[] | null;
 }
 
 export interface DownloadRequest {

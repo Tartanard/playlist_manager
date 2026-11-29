@@ -12,9 +12,12 @@ const downloads = require('../services/downloadService');
  */
 router.use(internalAuth, apiLimiter);
 
-/** GET /api/downloads -> { enabled, directory, jobs } (newest first) */
-router.get('/', (req, res) => {
-    res.json(downloads.list(req.user.id));
+/**
+ * GET /api/downloads -> { enabled, directory, jobs, files } (newest first)
+ * files: audio files of the folder, { name, size, modifiedAt }; null when it cannot be read
+ */
+router.get('/', async (req, res) => {
+    res.json(await downloads.list(req.user.id));
 });
 
 /** POST /api/downloads  { url, format?: 'm4a'|'mp3', playlist? } -> 202 { job } */

@@ -168,7 +168,7 @@ paths:
       responses: { "200": { $ref: "#/components/responses/ok" } }
   /api/downloads:
     get:
-      summary: "Dossier et téléchargements : {enabled, directory, jobs}"
+      summary: "Dossier, téléchargements et fichiers audio du dossier : {enabled, directory, jobs, files} (files : {name, size, modifiedAt}, null si dossier illisible)"
       responses: { "200": { $ref: "#/components/responses/ok" } }
     post:
       summary: Télécharger un lien YouTube

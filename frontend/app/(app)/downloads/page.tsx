@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { DownloadForm } from "@/components/DownloadForm";
+import { DownloadedFiles } from "@/components/DownloadedFiles";
 import { DownloadJobItem } from "@/components/DownloadJobItem";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { useDownloads } from "@/hooks/useDownloads";
@@ -51,13 +52,15 @@ export default function DownloadsPage() {
             Loading…
           </p>
         )}
-        {data?.jobs.length === 0 && <p className="text-sm text-muted">No download yet.</p>}
+        {data?.jobs.length === 0 && <p className="text-sm text-muted">No download since the server started.</p>}
         <ul aria-labelledby="jobs" className="flex flex-col gap-3">
           {data?.jobs.map((job) => (
             <DownloadJobItem key={job.id} job={job} onRemove={remove} />
           ))}
         </ul>
       </section>
+
+      {data?.enabled && <DownloadedFiles files={data.files} />}
     </main>
   );
 }

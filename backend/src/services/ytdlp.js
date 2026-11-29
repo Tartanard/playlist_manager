@@ -35,6 +35,8 @@ function buildArgs({ url, format, playlist, directory }) {
         // a live stream would be recorded until it ends
         '--match-filters', '!is_live',
         '--no-exec',
+        // the date of a file is when it was downloaded (the folder list is sorted on it)
+        '--no-mtime',
         '--socket-timeout', '30',
         '--encoding', 'utf-8',
         '--windows-filenames',
