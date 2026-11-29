@@ -114,7 +114,12 @@ start_app() {
     5. Click a playlist card: its tracks are listed and scroll smoothly
     6. Search for a track or artist without typing the accents; try the sort menu
     7. Add your SoundCloud profile link: likes and playlists appear; try "Refresh SoundCloud"
-    8. Go back to the home page and try "Disconnect"
+    8. Create a meta playlist: add a base playlist, then others (Spotify and SoundCloud); reorder them, Save.
+       The base comes first and a track present twice is kept once
+    9. Create another one with single tracks only
+   10. Edit it: add a playlist (added / skipped counts), rename, drag tracks (also on a touch screen), remove one
+   11. Delete a meta playlist (a confirmation is asked)
+   12. Go back to the home page and try "Disconnect"
 
   Logs: logs/backend.log and logs/frontend.log (shown below)
   Press Ctrl+C to stop.

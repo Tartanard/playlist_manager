@@ -6,7 +6,7 @@ const metaPlaylists = require('../services/metaPlaylistService');
 
 /**
  * Meta-playlists (tracks from several platforms), called by the Next.js server (BFF).
- * A track is designated by { platform: 'spotify'|'soundcloud', id: <id on the platform> }.
+ * A track, or a source playlist, is designated by { platform: 'spotify'|'soundcloud', id: <id on the platform> }.
  */
 router.use(internalAuth);
 
@@ -15,7 +15,7 @@ router.get('/', (req, res) => {
     res.json({ playlists: metaPlaylists.list(req.user.id) });
 });
 
-/** POST /api/meta-playlists  { name, description?, tracks? } -> 201 { playlist } */
+/** POST /api/meta-playlists  { name, description?, sources?, tracks? } -> 201 { playlist }   (sources[0] = base) */
 router.post('/', async (req, res) => {
     res.status(201).json({ playlist: await metaPlaylists.create(req.user.id, req.body) });
 });
@@ -28,6 +28,33 @@ router.get('/:id', async (req, res) => {
 /** POST /api/meta-playlists/:id/tracks  { tracks } -> { playlist, added, duplicates } */
 router.post('/:id/tracks', async (req, res) => {
     res.json(await metaPlaylists.addTracks(req.user.id, req.params.id, req.body));
+});
+
+/** POST /api/meta-playlists/:id/sources  { sources: [playlists] } -> { playlist, added, duplicates } */
+router.post('/:id/sources', async (req, res) => {
+    res.json(await metaPlaylists.addSources(req.user.id, req.params.id, req.body));
+});
+
+/** PUT /api/meta-playlists/:id  { name, description? } -> { playlist } */
+router.put('/:id', (req, res) => {
+    res.json({ playlist: metaPlaylists.update(req.user.id, req.params.id, req.body) });
+});
+
+/** DELETE /api/meta-playlists/:id -> { success } */
+router.delete('/:id', (req, res) => {
+    metaPlaylists.remove(req.user.id, req.params.id);
+    res.json({ success: true });
+});
+
+/** DELETE /api/meta-playlists/:id/tracks/:platform/:trackId -> { playlist } */
+router.delete('/:id/tracks/:platform/:trackId', (req, res) => {
+    const { id, platform, trackId } = req.params;
+    res.json({ playlist: metaPlaylists.removeTrack(req.user.id, id, { platform, id: trackId }) });
+});
+
+/** PUT /api/meta-playlists/:id/reorder  { platform, id, position } (one move, 0 = first) -> { playlist } */
+router.put('/:id/reorder', (req, res) => {
+    res.json({ playlist: metaPlaylists.moveTrack(req.user.id, req.params.id, req.body) });
 });
 
 module.exports = router;

@@ -25,6 +25,8 @@ export function errorFor(status: number, body: ApiError, fallback: string): Play
   if (code === "track_not_found") {
     return { code, message: "A track is no longer in your library. Remove it and try again." };
   }
+  if ((code === "source_not_found" || code === "source_not_accessible") && body.error) return { code, message: body.error };
+  if (code === "not_in_playlist") return { code, message: "This track is no longer in the meta playlist." };
   if (code === "invalid_body" && body.error) return { code, message: body.error };
   if (code === "playlist_not_found") return { code, message: "This playlist was not found in your library." };
   if (code === "backend_unreachable") return { code, message: "The server is unreachable. Is the backend running?" };

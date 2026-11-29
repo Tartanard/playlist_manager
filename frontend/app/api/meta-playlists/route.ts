@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { proxyGet, proxyJsonPost } from "@/lib/bff";
+import { proxyGet, proxyJson } from "@/lib/bff";
 
 /** GET /api/meta-playlists — meta-playlists of the logged-in user */
 export async function GET(request: NextRequest) {
@@ -8,5 +8,5 @@ export async function GET(request: NextRequest) {
 
 /** POST /api/meta-playlists { name, description?, tracks? } */
 export async function POST(request: NextRequest) {
-  return proxyJsonPost(request, "/api/meta-playlists");
+  return proxyJson(request, "/api/meta-playlists");
 }

@@ -8,6 +8,7 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { trackLabel } from "@/components/PlaylistCard";
 import { TrackItem } from "@/components/TrackItem";
 import { useApiData } from "@/hooks/useApiData";
+import { displayTrack, trackKey } from "@/lib/metaTracks";
 import type { MetaPlaylistResponse } from "@/types/playlist";
 
 /** while the backend is still reading SoundCloud tracks */
@@ -50,6 +51,9 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
       ) : (
         <>
           <header className="flex flex-col gap-1">
+            <Link href={`/meta/${data.playlist.id}/edit`} className="self-end text-sm font-medium underline">
+              Edit
+            </Link>
             <h1 className="text-3xl font-semibold tracking-tight break-words">{data.playlist.name}</h1>
             <p className="text-sm text-foreground/60">Meta playlist · {trackLabel(data.playlist.trackCount)}</p>
             {data.playlist.description && <p className="text-sm whitespace-pre-line">{data.playlist.description}</p>}
@@ -64,16 +68,8 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
           ) : (
             <ol>
               {data.tracks.map((track, i) => (
-                <li key={`${track.platform}:${track.id}`}>
-                  <TrackItem
-                    number={i + 1}
-                    showPlatform
-                    track={{
-                      ...track,
-                      title: track.title ?? (data.soundcloudLoading ? "Loading…" : "Unavailable track"),
-                      artist: track.artist ?? "",
-                    }}
-                  />
+                <li key={trackKey(track)}>
+                  <TrackItem number={i + 1} showPlatform track={displayTrack(track, data.soundcloudLoading)} />
                 </li>
               ))}
             </ol>

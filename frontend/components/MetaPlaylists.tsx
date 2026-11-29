@@ -33,6 +33,9 @@ export function MetaPlaylists({ enabled }: { enabled: boolean }) {
         <ul className="flex flex-col gap-1">
           {data.playlists.map((playlist) => (
             <li key={playlist.id} className="text-sm">
+              <span className="mr-2 rounded-full bg-violet-500/15 px-2 py-0.5 text-xs text-violet-700 dark:text-violet-400">
+                Meta
+              </span>
               <Link href={`/meta/${playlist.id}`} className="font-medium underline">
                 {playlist.name}
               </Link>

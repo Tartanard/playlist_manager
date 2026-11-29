@@ -11,7 +11,7 @@ import { getAuthSecret } from "@/lib/auth";
 export async function proxy(
   request: NextRequest,
   path: string,
-  { method = "GET", body, allowedQuery = [] }: { method?: "GET" | "POST" | "DELETE"; body?: unknown; allowedQuery?: string[] } = {},
+  { method = "GET", body, allowedQuery = [] }: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; allowedQuery?: string[] } = {},
 ) {
   const token = await getToken({ req: request, secret: getAuthSecret() });
   if (!token?.id) {
@@ -38,12 +38,12 @@ export async function proxy(
  * Forward a JSON body. Only JSON is accepted: another site cannot send it with our cookie
  * without a CORS preflight.
  */
-export async function proxyJsonPost(request: NextRequest, path: string) {
+export async function proxyJson(request: NextRequest, path: string, method: "POST" | "PUT" = "POST") {
   if (!request.headers.get("content-type")?.startsWith("application/json")) {
     return NextResponse.json({ error: "JSON body expected", code: "invalid_request" }, { status: 415 });
   }
   const body: unknown = await request.json().catch(() => null);
-  return proxy(request, path, { method: "POST", body: body ?? {} });
+  return proxy(request, path, { method, body: body ?? {} });
 }
 
 export function proxyGet(request: NextRequest, path: string, allowedQuery: string[] = []) {

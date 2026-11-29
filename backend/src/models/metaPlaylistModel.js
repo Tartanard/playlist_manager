@@ -35,6 +35,9 @@ function find(userId, id) {
     return row ? format(row) : null;
 }
 
+const touch = (playlistId) =>
+    db.prepare('UPDATE playlists SET updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(playlistId);
+
 /**
  * Append tracks, in the given order. A track already in the playlist keeps its place.
  * @param {Array<{platform: string, id: string}>} refs
@@ -55,7 +58,7 @@ const addTracks = db.transaction((playlistId, refs) => {
             added += 1;
         }
     }
-    if (added) db.prepare('UPDATE playlists SET updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(playlistId);
+    if (added) touch(playlistId);
     return { added, duplicates: refs.length - added };
 });
 
@@ -76,6 +79,53 @@ function listRefs(playlistId) {
                   FROM meta_playlist_tracks WHERE playlist_id = ? ORDER BY position, id`)
         .all(playlistId);
 }
+
+function update(playlistId, { name, description }) {
+    db.prepare('UPDATE playlists SET name = ?, description = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+        .run(name, description, playlistId);
+}
+
+/** Its track references go with it (ON DELETE CASCADE) */
+function remove(playlistId) {
+    db.prepare('DELETE FROM playlists WHERE id = ? AND is_meta = 1').run(playlistId);
+}
+
+const indexOf = (refs, { platform, id }) => refs.findIndex((r) => r.platform === platform && r.id === id);
+
+/** Write positions 0..n-1 in the order of the given references */
+function renumber(playlistId, refs) {
+    const set = db.prepare(`UPDATE meta_playlist_tracks SET position = ?
+                            WHERE playlist_id = ? AND platform = ? AND external_id = ?`);
+    refs.forEach((ref, position) => {
+        if (ref.position !== position) set.run(position, playlistId, ref.platform, ref.id);
+    });
+    touch(playlistId);
+}
+
+/** @returns {boolean} false if the track is not in the playlist */
+const removeTrack = db.transaction((playlistId, ref) => {
+    const refs = listRefs(playlistId);
+    const index = indexOf(refs, ref);
+    if (index < 0) return false;
+    db.prepare('DELETE FROM meta_playlist_tracks WHERE playlist_id = ? AND platform = ? AND external_id = ?')
+        .run(playlistId, ref.platform, ref.id);
+    refs.splice(index, 1);
+    renumber(playlistId, refs);
+    return true;
+});
+
+/**
+ * Move one track to a position (0 = first), the others keeping their order.
+ * @returns {boolean} false if the track is not in the playlist
+ */
+const moveTrack = db.transaction((playlistId, ref, position) => {
+    const refs = listRefs(playlistId);
+    const index = indexOf(refs, ref);
+    if (index < 0) return false;
+    refs.splice(position, 0, ...refs.splice(index, 1));
+    renumber(playlistId, refs);
+    return true;
+});
 
 /**
  * A stored track, only if the user can see it: in one of their playlists, or already in one of
@@ -99,4 +149,6 @@ function findStoredTrack(userId, platform, externalId) {
     return track;
 }
 
-module.exports = { list, find, create, addTracks, listRefs, findStoredTrack };
+module.exports = {
+    list, find, create, addTracks, update, remove, removeTrack, moveTrack, listRefs, findStoredTrack
+};

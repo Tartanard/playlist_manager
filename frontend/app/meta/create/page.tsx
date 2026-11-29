@@ -7,19 +7,20 @@ import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { trackLabel } from "@/components/PlaylistCard";
+import { PlaylistPicker, sourceTrackCount } from "@/components/PlaylistPicker";
 import { TrackItem } from "@/components/TrackItem";
-import { useSearch } from "@/hooks/useSearch";
-import { useSoundCloudPlaylists } from "@/hooks/useSoundCloudPlaylists";
+import { TrackSearch } from "@/components/TrackSearch";
 import { useSpotifyAuth } from "@/hooks/useSpotifyAuth";
 import { errorFor, networkError, type PlaylistsError } from "@/lib/errors";
+import { trackKey } from "@/lib/metaTracks";
 import { platformNames } from "@/lib/platforms";
-import type { Track } from "@/types/playlist";
+import type { Playlist, Track } from "@/types/playlist";
 
 /** the backend refuses more in one request */
 const MAX_TRACKS = 500;
+const MAX_SOURCES = 20;
 
 const field = "rounded-lg border border-foreground/20 bg-background px-3 text-sm";
-const keyOf = (t: Track) => `${t.platform}:${t.id}`;
 
 export default function CreateMetaPlaylistPage() {
   const router = useRouter();
@@ -29,19 +30,24 @@ export default function CreateMetaPlaylistPage() {
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [sources, setSources] = useState<Playlist[]>([]); // the first one is the base
   const [picked, setPicked] = useState<Track[]>([]);
-  const [query, setQuery] = useState("");
-  const [platform, setPlatform] = useState("all");
+  const [saves, setSaves] = useState(0); // a new search box after each save
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<PlaylistsError | null>(null);
 
-  // also makes the backend read SoundCloud, and runs the search again when tracks arrive
-  const soundcloud = useSoundCloudPlaylists(authenticated);
-  const version = (soundcloud.data?.playlists ?? []).map((p) => `${p.id}@${p.lastSyncedAt}`).join();
-  const search = useSearch(query, platform, version);
-  const results = search.results?.tracks ?? [];
-  const pickedKeys = new Set(picked.map(keyOf));
   const full = picked.length >= MAX_TRACKS;
+  const fromSources = sources.reduce((total, p) => total + sourceTrackCount(p), 0);
+
+  const ref = ({ platform, id }: { platform: string; id: string }) => ({ platform, id });
+
+  /** Move the source at `index` one step up (-1) or down (+1) */
+  const moveSource = (index: number, step: -1 | 1) =>
+    setSources((list) => {
+      const next = [...list];
+      [next[index], next[index + step]] = [next[index + step], next[index]];
+      return next;
+    });
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/");
@@ -56,15 +62,16 @@ export default function CreateMetaPlaylistPage() {
       const res = await fetch("/api/meta-playlists", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, description, tracks: picked.map(({ platform, id }) => ({ platform, id })) }),
+        body: JSON.stringify({ name, description, sources: sources.map(ref), tracks: picked.map(ref) }),
       });
       const body = await res.json().catch(() => ({}));
       if (res.ok) {
         // Next.js keeps the page state across navigations: the next visit must start empty
         setName("");
         setDescription("");
+        setSources([]);
         setPicked([]);
-        setQuery("");
+        setSaves((n) => n + 1);
         router.push(`/meta/${body.playlist.id}`);
       } else {
         setError(errorFor(res.status, body, "Could not save this meta playlist."));
@@ -113,86 +120,90 @@ export default function CreateMetaPlaylistPage() {
       </form>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Add tracks</h2>
-        <div className="flex flex-wrap gap-3">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            maxLength={100}
-            placeholder="Search your tracks by title or artist…"
-            aria-label="Search tracks by title or artist"
-            className={`${field} h-10 min-w-56 flex-1`}
-          />
-          <select
-            value={platform}
-            onChange={(e) => setPlatform(e.target.value)}
-            aria-label="Platform"
-            className={`${field} h-10`}
-          >
-            <option value="all">All platforms</option>
-            <option value="spotify">{platformNames.spotify}</option>
-            <option value="soundcloud">{platformNames.soundcloud}</option>
-          </select>
-        </div>
-
-        {soundcloud.data?.loading && (
-          <p className="text-sm text-foreground/60" role="status">
-            Reading SoundCloud tracks… The search finds them once loaded.
-          </p>
+        <h2 className="text-xl font-semibold">Start from playlists</h2>
+        <p className="text-sm text-foreground/60">
+          The first one you add is the base; the others follow in order. Their tracks are copied when you save.
+        </p>
+        {sources.length > 0 && (
+          <ol className="flex flex-col gap-2">
+            {sources.map((p, i) => (
+              <li key={trackKey(p)} className="flex items-center gap-2 rounded-lg border border-foreground/10 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium" title={p.name}>
+                    {i + 1}. {p.name}
+                  </p>
+                  <p className="truncate text-xs text-foreground/60">
+                    {i === 0 ? "Base · " : ""}
+                    {platformNames[p.platform]} · {trackLabel(sourceTrackCount(p))}
+                  </p>
+                </div>
+                <Button size="sm" variant="outline" onClick={() => moveSource(i, -1)} disabled={i === 0} aria-label={`Move ${p.name} up`}>
+                  ↑
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => moveSource(i, 1)}
+                  disabled={i === sources.length - 1}
+                  aria-label={`Move ${p.name} down`}
+                >
+                  ↓
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setSources((list) => list.filter((s) => trackKey(s) !== trackKey(p)))}
+                  aria-label={`Remove the playlist ${p.name}`}
+                >
+                  ×
+                </Button>
+              </li>
+            ))}
+          </ol>
         )}
-        {search.error && <ErrorBanner error={search.error} onRetry={search.retry} />}
-        {query.trim() !== "" && (
-          <p className="text-sm text-foreground/60" role="status">
-            {search.loading
-              ? "Searching…"
-              : search.results
-                ? results.length === 0
-                  ? `No track matches “${query.trim()}”.`
-                  : search.results.totalTracks > results.length
-                    ? `Showing ${results.length} of ${search.results.totalTracks}. Add a word to narrow the search.`
-                    : trackLabel(results.length)
-                : ""}
-          </p>
-        )}
-        {results.length > 0 && (
-          <ul className="max-h-96 overflow-y-auto">
-            {results.map((track) => {
-              const added = pickedKeys.has(keyOf(track));
-              return (
-                <li key={keyOf(track)}>
-                  <TrackItem track={track} showPlatform>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setPicked((list) => [...list, track])}
-                      disabled={added || full}
-                      aria-label={added ? `${track.title} added` : `Add ${track.title} to the meta playlist`}
-                    >
-                      {added ? "Added" : "Add"}
-                    </Button>
-                  </TrackItem>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <PlaylistPicker
+          key={saves}
+          enabled={authenticated}
+          chosenKeys={new Set(sources.map(trackKey))}
+          disabled={sources.length >= MAX_SOURCES}
+          onAdd={(playlist) => setSources((list) => [...list, playlist])}
+        />
       </section>
 
+      <TrackSearch
+        key={`tracks-${saves}`}
+        enabled={authenticated}
+        addedKeys={new Set(picked.map(trackKey))}
+        disabled={full}
+        onAdd={(track) => setPicked((list) => [...list, track])}
+      />
+
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">Your meta playlist · {trackLabel(picked.length)}</h2>
+        <h2 className="text-xl font-semibold">
+          Your meta playlist · {sources.length > 0 ? "up to " : ""}
+          {trackLabel(fromSources + picked.length)}
+        </h2>
+        {sources.length > 0 && (
+          <p className="text-sm text-foreground/60">
+            {trackLabel(fromSources)} from {sources.length} playlist{sources.length === 1 ? "" : "s"}, then the tracks added
+            one by one below. Duplicates are removed when you save. To remove a track of a playlist, edit the meta
+            playlist after saving.
+          </p>
+        )}
         {full && <p className="text-sm text-foreground/60">At most {MAX_TRACKS} tracks can be saved at once.</p>}
         {picked.length === 0 ? (
-          <p className="text-sm text-foreground/60">Search above and add tracks. They keep the order you add them in.</p>
+          sources.length === 0 && (
+            <p className="text-sm text-foreground/60">Add a playlist or single tracks above.</p>
+          )
         ) : (
           <ol>
             {picked.map((track, i) => (
-              <li key={keyOf(track)}>
+              <li key={trackKey(track)}>
                 <TrackItem track={track} number={i + 1} showPlatform>
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => setPicked((list) => list.filter((t) => keyOf(t) !== keyOf(track)))}
+                    onClick={() => setPicked((list) => list.filter((t) => trackKey(t) !== trackKey(track)))}
                     aria-label={`Remove ${track.title}`}
                   >
                     ×
