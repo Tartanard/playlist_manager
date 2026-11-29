@@ -13,6 +13,7 @@ export function errorFor(status: number, body: ApiError, fallback: string): Play
   if (status === 401) {
     return { code: "reauth", message: "Your Spotify connection expired or was revoked. Please reconnect Spotify." };
   }
+  if (code === "too_many_requests") return { code, message: "Too many requests. Wait a minute and try again." };
   if (status === 429) {
     const wait = body.retryAfter ? ` Try again in ${Math.ceil(body.retryAfter / 60)} min.` : " Try again in a moment.";
     return {

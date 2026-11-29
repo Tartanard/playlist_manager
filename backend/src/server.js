@@ -1,4 +1,5 @@
 require('dotenv').config();
+const logger = require('./utils/logger');
 const app = require('./app');
 const { initDatabase } = require('./db/init');
 const soundcloudLibrary = require('./services/soundcloudLibrary');
@@ -9,7 +10,7 @@ const PORT = process.env.PORT || 4000;
 try {
     initDatabase();
 } catch (error) {
-    console.error('[Server] Database initialization failed:', error);
+    logger.error('[Server] Database initialization failed', { error: error.stack });
     process.exit(1);
 }
 
@@ -17,28 +18,22 @@ try {
 soundcloudLibrary.preload();
 
 // Start server
-app.listen(PORT, () => {
-    console.log(`
-╔═══════════════════════════════════════════════════╗
-║                                                   ║
-║    🎵  Playlist Finder API Server                ║
-║                                                   ║
-║    Status: Running                                ║
-║    Port: ${PORT}                                     ║
-║    Environment: ${process.env.NODE_ENV || 'development'}                     ║
-║    Health: http://localhost:${PORT}/health            ║
-║                                                   ║
-╚═══════════════════════════════════════════════════╝
-    `);
+// HOST=127.0.0.1 keeps the API private to this machine (all interfaces when not set)
+app.listen(PORT, process.env.HOST || undefined, (error) => {
+    if (error) {
+        logger.error(`[Server] Cannot listen on port ${PORT}`, { error: error.message });
+        process.exit(1);
+    }
+    logger.info(`[Server] Playlist Finder API on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
 });
 
 // Graceful shutdown
 process.on('SIGTERM', () => {
-    console.log('[Server] SIGTERM received, shutting down gracefully...');
+    logger.info('[Server] SIGTERM received, shutting down gracefully...');
     process.exit(0);
 });
 
 process.on('SIGINT', () => {
-    console.log('[Server] SIGINT received, shutting down gracefully...');
+    logger.info('[Server] SIGINT received, shutting down gracefully...');
     process.exit(0);
 });

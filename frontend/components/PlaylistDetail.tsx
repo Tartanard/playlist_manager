@@ -4,8 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { TrackListSkeleton } from "@/components/Skeleton";
 import { trackLabel } from "@/components/PlaylistCard";
 import { TrackList } from "@/components/TrackList";
 import { usePlaylist } from "@/hooks/usePlaylist";
@@ -30,7 +32,10 @@ export function PlaylistDetail({ id, platform }: { id: string; platform: Platfor
     setRemoveError(null);
     try {
       const res = await fetch(`/api/playlists/soundcloud/${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (res.ok) return router.push("/dashboard");
+      if (res.ok) {
+        toast.success("Link removed");
+        return router.push("/dashboard");
+      }
       const body = await res.json().catch(() => ({}));
       setRemoveError(errorFor(res.status, body, "Could not remove this playlist."));
     } catch {
@@ -64,11 +69,7 @@ export function PlaylistDetail({ id, platform }: { id: string; platform: Platfor
       {removeError && <ErrorBanner error={removeError} onRetry={remove} />}
 
       {!playlist ? (
-        !error && (
-          <p className="text-sm text-foreground/60" role="status">
-            Loading playlist…
-          </p>
-        )
+        !error && <TrackListSkeleton />
       ) : (
         <>
           <header className="flex flex-wrap items-end gap-4">
@@ -76,7 +77,7 @@ export function PlaylistDetail({ id, platform }: { id: string; platform: Platfor
               // eslint-disable-next-line @next/next/no-img-element
               <img src={playlist.imageUrl} alt="" className="h-32 w-32 rounded-lg object-cover" />
             )}
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
               <h1 className="text-3xl font-semibold tracking-tight break-words">{playlist.name}</h1>
               <p className="text-sm text-foreground/60">
                 {notAccessible && !playlist.trackCount ? platformNames[platform] : trackLabel(playlist.trackCount)}

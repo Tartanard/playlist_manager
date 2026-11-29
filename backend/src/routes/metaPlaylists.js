@@ -2,13 +2,14 @@ const express = require('express');
 const router = express.Router();
 
 const internalAuth = require('../middleware/internalAuth');
+const { apiLimiter } = require('../middleware/rateLimit');
 const metaPlaylists = require('../services/metaPlaylistService');
 
 /**
  * Meta-playlists (tracks from several platforms), called by the Next.js server (BFF).
  * A track, or a source playlist, is designated by { platform: 'spotify'|'soundcloud', id: <id on the platform> }.
  */
-router.use(internalAuth);
+router.use(internalAuth, apiLimiter);
 
 /** GET /api/meta-playlists -> { playlists } */
 router.get('/', (req, res) => {

@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const userModel = require('../models/userModel');
+const logger = require('../utils/logger');
 
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize';
 const TOKEN_URL = 'https://accounts.spotify.com/api/token';
@@ -412,7 +413,7 @@ class SpotifyService {
                     );
                 }
 
-                console.warn(`[Spotify] 429 on ${url}, retrying in ${wait}s (attempt ${attempt}/${MAX_ATTEMPTS})`);
+                logger.warn(`[Spotify] 429 on ${url}, retrying in ${wait}s (attempt ${attempt}/${MAX_ATTEMPTS})`);
                 await this.sleep(wait * 1000);
                 continue;
             }
@@ -447,7 +448,7 @@ class SpotifyService {
         while (next) {
             pages += 1;
             if (pages > MAX_PAGES) {
-                console.warn(`[Spotify] Stopped paging after ${MAX_PAGES} pages (${firstPath})`);
+                logger.warn(`[Spotify] Stopped paging after ${MAX_PAGES} pages (${firstPath})`);
                 break;
             }
             const page = await this.apiGet(userId, next);

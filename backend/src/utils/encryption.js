@@ -1,10 +1,11 @@
 const crypto = require('crypto');
+const logger = require('./logger');
 
 const ALGORITHM = 'aes-256-gcm';
 const SECRET_KEY = process.env.ENCRYPTION_KEY;
 
 if (!SECRET_KEY) {
-    console.warn('[Encryption] WARNING: ENCRYPTION_KEY not set! Using default key (INSECURE)');
+    logger.warn('[Encryption] WARNING: ENCRYPTION_KEY not set! Using default key (INSECURE)');
     // Default key for development only
     process.env.ENCRYPTION_KEY = crypto.randomBytes(32).toString('base64');
 }

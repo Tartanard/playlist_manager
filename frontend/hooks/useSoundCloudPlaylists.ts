@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { errorFor, networkError, type PlaylistsError } from "@/lib/errors";
 import type { Playlist, SoundCloudResponse } from "@/types/playlist";
 
@@ -24,11 +25,15 @@ export function useSoundCloudPlaylists(enabled: boolean) {
     try {
       const res = await fetch(`${URL}${refresh ? "?refresh=true" : ""}`, { signal });
       const body = await res.json().catch(() => ({}));
-      if (res.ok) setData(body as SoundCloudResponse);
-      else setError(errorFor(res.status, body, "Could not load your SoundCloud playlists."));
+      if (res.ok) {
+        setData(body as SoundCloudResponse);
+        return true;
+      }
+      setError(errorFor(res.status, body, "Could not load your SoundCloud playlists."));
     } catch (e) {
       if ((e as Error).name !== "AbortError") setError(networkError);
     }
+    return false;
   }, []);
 
   useEffect(() => {
@@ -67,6 +72,7 @@ export function useSoundCloudPlaylists(enabled: boolean) {
           const body = await res.json().catch(() => ({}));
           if (!res.ok) return { error: errorFor(res.status, body, "SoundCloud could not be read. Please try again.") };
           await load();
+          if ((body as Added).kind === "profile") toast.success("SoundCloud profile added");
           return body as Added;
         } catch {
           return { error: networkError };
@@ -75,20 +81,35 @@ export function useSoundCloudPlaylists(enabled: boolean) {
     [load, run],
   );
 
-  const refresh = useCallback(() => run(() => load(true)), [load, run]);
+  const refresh = useCallback(
+    () =>
+      run(async () => {
+        if (await load(true)) toast.success("SoundCloud refreshed");
+      }),
+    [load, run],
+  );
 
+  // the profile and what comes from it disappear at once, and come back if the server refuses
   const removeProfile = useCallback(
     () =>
       run(async () => {
+        const before = data;
+        setData((d) => d && { ...d, profile: null, playlists: d.playlists.filter((p) => p.removable), error: null });
         try {
           const res = await fetch(`${URL}/profile`, { method: "DELETE" });
-          if (res.ok) return await load();
+          if (res.ok) {
+            toast.success("SoundCloud profile removed");
+            await load();
+            return;
+          }
+          setData(before);
           setError(errorFor(res.status, await res.json().catch(() => ({})), "Could not remove the profile."));
         } catch {
+          setData(before);
           setError(networkError);
         }
       }),
-    [load, run],
+    [data, load, run],
   );
 
   const retry = useCallback(() => load(), [load]);

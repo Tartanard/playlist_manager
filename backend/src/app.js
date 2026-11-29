@@ -1,6 +1,8 @@
 const express = require('express');
 const cors = require('cors');
 const errorHandler = require('./middleware/errorHandler');
+const db = require('./config/database');
+const logger = require('./utils/logger');
 
 // Routes
 const spotifyRoutes = require('./routes/spotify');
@@ -18,16 +20,33 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Request logging
+// Request logging, once answered. Never the query string: it carries the OAuth code.
 app.use((req, res, next) => {
-    console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
+    const start = process.hrtime.bigint();
+    const path = req.originalUrl.split('?')[0];
+    res.on('finish', () => {
+        const level = res.statusCode >= 500 ? 'error' : path === '/health' ? 'debug' : 'info';
+        logger.log(level, `${req.method} ${path} ${res.statusCode}`, {
+            durationMs: Math.round(Number(process.hrtime.bigint() - start) / 1e6),
+            ...(req.user && { userId: req.user.id })
+        });
+    });
     next();
 });
 
-// Health check
+// Health check: the server answers and the database can be read
 app.get('/health', (req, res) => {
-    res.json({
-        status: 'ok',
+    let database = 'ok';
+    try {
+        db.prepare('SELECT 1').get();
+    } catch (error) {
+        database = 'error';
+        logger.error('[Health] Database check failed', { error: error.message });
+    }
+    res.status(database === 'ok' ? 200 : 503).json({
+        status: database === 'ok' ? 'ok' : 'error',
+        database,
+        uptimeSeconds: Math.round(process.uptime()),
         timestamp: new Date().toISOString(),
         env: process.env.NODE_ENV
     });

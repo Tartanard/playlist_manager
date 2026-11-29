@@ -1,0 +1,51 @@
+# Local deployment. Uses backend/.env and frontend/.env.local (see docs/12-deploiement.md).
+# Only the frontend is reachable, and only from this machine: http://127.0.0.1:3001
+
+x-backend: &backend
+  build: ./backend
+  image: playlist-finder-backend
+  restart: unless-stopped
+
+services:
+  backend:
+    <<: *backend
+    env_file: ./backend/.env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4000
+      DB_PATH: /data/playlist_finder.db
+    volumes:
+      - data:/data
+
+  backup:
+    <<: *backend
+    command: ["node", "scripts/backup.js", "--every", "24"]
+    environment:
+      DB_PATH: /data/playlist_finder.db
+      BACKUP_DIR: /backups
+    volumes:
+      - data:/data
+      - ./backups:/backups
+    healthcheck:
+      disable: true
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    image: playlist-finder-frontend
+    restart: unless-stopped
+    env_file: ./frontend/.env.local
+    environment:
+      NEXTAUTH_URL: http://127.0.0.1:3001
+      BACKEND_URL: http://backend:4000
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  data:

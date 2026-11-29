@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Playlist Finder - quick start
 #
-#   ./quick_start.sh         start backend + frontend (Ctrl+C stops both)
+#   ./quick_start.sh         start backend + frontend in development (Ctrl+C stops both)
+#   ./quick_start.sh prod    build and start in production mode, with a daily database backup
+#   ./quick_start.sh backup  copy the database into backups/
 #   ./quick_start.sh test    run backend tests, type check and lint
+#   ./quick_start.sh e2e     run the browser tests
 #   ./quick_start.sh help    show this help
 
 set -euo pipefail
@@ -81,7 +84,9 @@ wait_for() {
     fail "$name did not start. Full log: $log"
 }
 
+# start_app dev|prod
 start_app() {
+    local mode="$1"
     command -v curl >/dev/null || fail "curl is not installed"
     check_config
     check_port "$BACKEND_PORT"
@@ -92,15 +97,32 @@ start_app() {
     trap cleanup EXIT
     trap 'echo; info "Stopping"; exit 0' INT TERM
 
-    info "Starting backend on port $BACKEND_PORT"
-    (cd "$BACKEND" && PORT=$BACKEND_PORT exec setsid npm run dev) >"$LOGS/backend.log" 2>&1 &
+    local backend_cmd=(npm run dev) frontend_cmd=(npm run dev) backend_env=() frontend_env=()
+    if [[ "$mode" == prod ]]; then
+        # both servers listen on this machine only
+        backend_cmd=(npm start)
+        backend_env=(NODE_ENV=production HOST=127.0.0.1)
+        frontend_cmd=(npm start -- -H 127.0.0.1)
+        frontend_env=(BACKEND_URL="http://127.0.0.1:$BACKEND_PORT")
+        info "Building the frontend"
+        (cd "$FRONTEND" && npm run build) >"$LOGS/build.log" 2>&1 \
+            || { tail -n 30 "$LOGS/build.log" >&2; fail "The build failed. Full log: $LOGS/build.log"; }
+    fi
+
+    info "Starting backend on port $BACKEND_PORT ($mode)"
+    (cd "$BACKEND" && exec env PORT=$BACKEND_PORT "${backend_env[@]}" setsid "${backend_cmd[@]}") >"$LOGS/backend.log" 2>&1 &
     PIDS+=($!)
     wait_for "Backend" "http://127.0.0.1:$BACKEND_PORT/health" "${PIDS[0]}" "$LOGS/backend.log"
 
     info "Starting frontend on port $FRONTEND_PORT (first load can take a while)"
-    (cd "$FRONTEND" && exec setsid npm run dev) >"$LOGS/frontend.log" 2>&1 &
+    (cd "$FRONTEND" && exec env "${frontend_env[@]}" setsid "${frontend_cmd[@]}") >"$LOGS/frontend.log" 2>&1 &
     PIDS+=($!)
     wait_for "Frontend" "$APP_URL" "${PIDS[1]}" "$LOGS/frontend.log"
+
+    if [[ "$mode" == prod ]]; then
+        (cd "$BACKEND" && exec setsid node scripts/backup.js --every 24) >"$LOGS/backup.log" 2>&1 &
+        PIDS+=($!)
+    fi
 
     cat <<EOF
 
@@ -119,7 +141,9 @@ start_app() {
     9. Create another one with single tracks only
    10. Edit it: add a playlist (added / skipped counts), rename, drag tracks (also on a touch screen), remove one
    11. Delete a meta playlist (a confirmation is asked)
-   12. Go back to the home page and try "Disconnect"
+   12. Choose "Dark theme" at the top right, reload, then go back to "System theme"
+   13. Make the window narrow (or use a phone-sized view): no page scrolls sideways
+   14. Go back to the home page and try "Disconnect"
 
   Logs: logs/backend.log and logs/frontend.log (shown below)
   Press Ctrl+C to stop.
@@ -145,8 +169,11 @@ run_tests() {
 command -v node >/dev/null && command -v npm >/dev/null || fail "Node.js and npm are required"
 
 case "${1:-start}" in
-    start) start_app ;;
-    test)  run_tests ;;
-    help|-h|--help) sed -n '2,6s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" ;;
-    *) fail "Unknown command '$1' (use: start, test, help)" ;;
+    start)  start_app dev ;;
+    prod)   start_app prod ;;
+    backup) install_deps; node "$BACKEND/scripts/backup.js" ;;
+    test)   run_tests ;;
+    e2e)    install_deps; (cd "$FRONTEND" && npx --no-install playwright install chromium && npm run test:e2e) ;;
+    help|-h|--help) sed -n '2,9s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" ;;
+    *) fail "Unknown command '$1' (use: start, prod, backup, test, e2e, help)" ;;
 esac

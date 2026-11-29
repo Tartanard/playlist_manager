@@ -1,6 +1,7 @@
 const soundcloud = require('./soundcloudService');
 const sources = require('../models/soundcloudSourceModel');
 const { fold } = require('../utils/text');
+const logger = require('../utils/logger');
 
 const { SoundCloudError } = soundcloud;
 
@@ -105,7 +106,7 @@ async function loadTracks(userId, state) {
         try {
             await loadEntry(entry);
         } catch (error) {
-            console.warn(`[SoundCloud] Tracks of playlist ${entry.externalId} not loaded: ${error.message}`);
+            logger.warn(`[SoundCloud] Tracks of playlist ${entry.externalId} not loaded: ${error.message}`);
         }
     }
     state.loading = false;
@@ -157,7 +158,7 @@ async function build(userId) {
             applyContent(entry, content);
         } catch (error) {
             entry.accessible = false;
-            console.warn(`[SoundCloud] Linked playlist ${link.external_id} not loaded: ${error.message}`);
+            logger.warn(`[SoundCloud] Linked playlist ${link.external_id} not loaded: ${error.message}`);
         }
     }
 
@@ -321,7 +322,7 @@ async function lookup(userId, ids) {
 /** At startup: read again the content of every stored link, without blocking the server */
 function preload() {
     for (const userId of sources.userIds()) {
-        load(userId).catch((error) => console.warn(`[SoundCloud] Preload failed: ${error.message}`));
+        load(userId).catch((error) => logger.warn(`[SoundCloud] Preload failed: ${error.message}`));
     }
 }
 

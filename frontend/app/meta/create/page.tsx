@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner } from "@/components/ErrorBanner";
 import { trackLabel } from "@/components/PlaylistCard";
@@ -72,6 +73,7 @@ export default function CreateMetaPlaylistPage() {
         setSources([]);
         setPicked([]);
         setSaves((n) => n + 1);
+        toast.success("Meta playlist created");
         router.push(`/meta/${body.playlist.id}`);
       } else {
         setError(errorFor(res.status, body, "Could not save this meta playlist."));

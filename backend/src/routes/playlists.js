@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 
 const internalAuth = require('../middleware/internalAuth');
+const { apiLimiter, soundcloudAddLimiter } = require('../middleware/rateLimit');
 const playlistModel = require('../models/playlistModel');
 const userModel = require('../models/userModel');
 const spotifyService = require('../services/spotifyService');
@@ -19,7 +20,7 @@ const PLATFORMS = ['spotify', 'youtube', SOUNDCLOUD];
  * Playlist routes, called by the Next.js server (BFF) with the shared secret + x-user-id.
  * Data is served from the DB cache; Spotify is only called on the first load or on ?refresh=true.
  */
-router.use(internalAuth);
+router.use(internalAuth, apiLimiter);
 
 const wantsRefresh = (req) => req.query.refresh === 'true' || req.query.refresh === '1';
 
@@ -139,7 +140,7 @@ router.get('/soundcloud', async (req, res, next) => {
  * POST /api/playlists/soundcloud  { url }   (a profile link, or a playlist link)
  * -> 201 { kind, playlist? }
  */
-router.post('/soundcloud', async (req, res, next) => {
+router.post('/soundcloud', soundcloudAddLimiter, async (req, res, next) => {
     try {
         const { kind, url } = await soundcloudService.normalizeUrl(req.body?.url);
         if (kind === 'profile') {

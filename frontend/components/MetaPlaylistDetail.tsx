@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { TrackListSkeleton } from "@/components/Skeleton";
 import { trackLabel } from "@/components/PlaylistCard";
 import { TrackItem } from "@/components/TrackItem";
 import { useApiData } from "@/hooks/useApiData";
@@ -43,11 +44,7 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
       {error && <ErrorBanner error={error} onRetry={retry} />}
 
       {!data ? (
-        !error && (
-          <p className="text-sm text-foreground/60" role="status">
-            Loading playlist…
-          </p>
-        )
+        !error && <TrackListSkeleton />
       ) : (
         <>
           <header className="flex flex-col gap-1">

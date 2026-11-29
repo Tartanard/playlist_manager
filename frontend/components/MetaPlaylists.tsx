@@ -26,6 +26,12 @@ export function MetaPlaylists({ enabled }: { enabled: boolean }) {
         </Link>
       </div>
       {error && <ErrorBanner error={error} onRetry={retry} />}
+      {!data && !error && (
+        <div role="status">
+          <span className="sr-only">Loading meta playlists…</span>
+          <div className="h-4 w-1/3 animate-pulse rounded bg-foreground/10" aria-hidden="true" />
+        </div>
+      )}
       {data?.playlists.length === 0 && (
         <p className="text-sm text-foreground/60">Combine tracks from Spotify and SoundCloud in one playlist.</p>
       )}

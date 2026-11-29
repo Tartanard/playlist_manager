@@ -100,7 +100,10 @@ export function useMetaPlaylistEditor(id: string, enabled: boolean) {
   }
 
   const rename = (name: string, description: string) =>
-    change("", json("PUT", { name, description }), "Could not save the changes.");
+    change("", json("PUT", { name, description }), "Could not save the changes.", (current) => ({
+      ...current,
+      playlist: { ...current.playlist, name: name.trim(), description: description.trim() || null },
+    }));
 
   const add = (track: Track) =>
     change(

@@ -1,5 +1,6 @@
 const spotifyService = require('./spotifyService');
 const playlistModel = require('../models/playlistModel');
+const logger = require('../utils/logger');
 
 const { PLATFORM } = spotifyService;
 
@@ -76,7 +77,7 @@ function syncUserPlaylists(userId) {
 
         stats.orphanTracksDeleted = playlistModel.deleteOrphanTracks(PLATFORM);
         stats.durationMs = Date.now() - started;
-        console.log(`[Sync] Spotify user ${userId}: ${JSON.stringify(stats)}`);
+        logger.info(`[Sync] Spotify user ${userId}: ${JSON.stringify(stats)}`);
         return stats;
     })().finally(() => syncInFlight.delete(userId));
 

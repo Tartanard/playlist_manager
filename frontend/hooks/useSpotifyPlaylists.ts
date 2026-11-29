@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { errorFor, networkError, type PlaylistsError } from "@/lib/errors";
 import type { PlaylistsResponse } from "@/types/playlist";
 
@@ -26,6 +27,7 @@ export function useSpotifyPlaylists(enabled: boolean) {
         return;
       }
       setData(body as PlaylistsResponse);
+      if (refresh) toast.success("Spotify playlists refreshed");
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
       setError(networkError);

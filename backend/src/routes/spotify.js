@@ -5,6 +5,8 @@ const spotifyService = require('../services/spotifyService');
 const userModel = require('../models/userModel');
 const stateStore = require('../utils/oauthStateStore');
 const internalAuth = require('../middleware/internalAuth');
+const { apiLimiter, loginLimiter } = require('../middleware/rateLimit');
+const logger = require('../utils/logger');
 
 const { PLATFORM } = spotifyService;
 
@@ -17,7 +19,7 @@ const { PLATFORM } = spotifyService;
  * GET /api/auth/spotify/login
  * Start the OAuth flow: generate state + PKCE, remember them, return the Spotify URL.
  */
-router.get('/login', internalAuth.secretOnly, (req, res, next) => {
+router.get('/login', internalAuth.secretOnly, loginLimiter, (req, res, next) => {
     try {
         const state = spotifyService.generateState();
         const codeVerifier = spotifyService.generateCodeVerifier();
@@ -37,7 +39,7 @@ router.get('/login', internalAuth.secretOnly, (req, res, next) => {
  * Finish the OAuth flow. Called by the BFF with the params Spotify sent to the frontend.
  * Returns the user as JSON; the BFF is responsible for creating the session and redirecting.
  */
-router.get('/callback', internalAuth.secretOnly, async (req, res, next) => {
+router.get('/callback', internalAuth.secretOnly, loginLimiter, async (req, res, next) => {
     const { code, state, error: spotifyError } = req.query;
 
     try {
@@ -79,7 +81,7 @@ router.get('/callback', internalAuth.secretOnly, async (req, res, next) => {
 
         userModel.saveTokens(user.id, PLATFORM, tokens);
 
-        console.log(`[Auth] Spotify login OK for user ${user.id}${user.created ? ' (new)' : ''}`);
+        logger.info(`[Auth] Spotify login OK for user ${user.id}${user.created ? ' (new)' : ''}`);
 
         res.json({
             success: true,
@@ -87,7 +89,7 @@ router.get('/callback', internalAuth.secretOnly, async (req, res, next) => {
             created: user.created
         });
     } catch (error) {
-        console.warn(`[Auth] Spotify callback failed: ${error.message}`);
+        logger.warn(`[Auth] Spotify callback failed: ${error.message}`);
         next(error);
     }
 });
@@ -96,7 +98,7 @@ router.get('/callback', internalAuth.secretOnly, async (req, res, next) => {
  * GET /api/auth/spotify/status
  * Is the user connected? Refreshes the access token on the way if it is about to expire.
  */
-router.get('/status', internalAuth, async (req, res, next) => {
+router.get('/status', internalAuth, apiLimiter, async (req, res, next) => {
     try {
         const tokens = userModel.getTokens(req.user.id, PLATFORM);
         if (!tokens) {
@@ -124,7 +126,7 @@ router.get('/status', internalAuth, async (req, res, next) => {
  * POST /api/auth/spotify/refresh
  * Force a token refresh (useful to test the refresh flow).
  */
-router.post('/refresh', internalAuth, async (req, res, next) => {
+router.post('/refresh', internalAuth, apiLimiter, async (req, res, next) => {
     try {
         await spotifyService.refreshStoredToken(req.user.id);
         const tokens = userModel.getTokens(req.user.id, PLATFORM);
@@ -138,10 +140,10 @@ router.post('/refresh', internalAuth, async (req, res, next) => {
  * POST /api/auth/spotify/logout
  * Delete the stored Spotify tokens of the user.
  */
-router.post('/logout', internalAuth, (req, res, next) => {
+router.post('/logout', internalAuth, apiLimiter, (req, res, next) => {
     try {
         const deleted = userModel.deleteTokens(req.user.id, PLATFORM);
-        console.log(`[Auth] Spotify logout for user ${req.user.id} (tokens deleted: ${deleted})`);
+        logger.info(`[Auth] Spotify logout for user ${req.user.id} (tokens deleted: ${deleted})`);
         res.json({ success: true, deleted });
     } catch (error) {
         next(error);

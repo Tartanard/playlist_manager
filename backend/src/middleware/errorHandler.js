@@ -1,8 +1,11 @@
 /**
  * Global error handler middleware
  */
+const logger = require('../utils/logger');
 function errorHandler(err, req, res, next) {
-    console.error('[Error]', err);
+    // Our own client errors are expected: one line. Anything else keeps its stack.
+    const expected = (err.status || err.statusCode || 500) < 500;
+    logger.log(expected ? 'warn' : 'error', `[Error] ${err.message}`, expected ? {} : { error: err.stack });
 
     // Default error
     let status = err.status || err.statusCode || 500;

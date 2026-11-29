@@ -1,7 +1,8 @@
 const db = require('../config/database');
+const logger = require('../utils/logger');
 
 function initDatabase() {
-    console.log('[DB] Initializing database...');
+    logger.info('[DB] Initializing database...');
 
     // Create users table
     db.exec(`
@@ -185,7 +186,7 @@ function initDatabase() {
         ON meta_playlist_tracks(platform, external_id)
     `);
 
-    console.log('[DB] Database initialized successfully!');
+    logger.info('[DB] Database initialized successfully!');
 }
 
 function addColumnIfMissing(table, column, definition) {

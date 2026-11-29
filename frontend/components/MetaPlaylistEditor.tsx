@@ -4,17 +4,19 @@ import { useEffect, useLayoutEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { TrackListSkeleton } from "@/components/Skeleton";
 import { trackLabel } from "@/components/PlaylistCard";
 import { PlaylistPicker } from "@/components/PlaylistPicker";
 import { SortableTracks } from "@/components/SortableTracks";
 import { TrackSearch } from "@/components/TrackSearch";
 import { useMetaPlaylistEditor } from "@/hooks/useMetaPlaylistEditor";
 import { useSpotifyAuth } from "@/hooks/useSpotifyAuth";
-import { trackKey } from "@/lib/metaTracks";
-import type { MetaPlaylist, Playlist } from "@/types/playlist";
+import { trackKey, type MetaTrack } from "@/lib/metaTracks";
+import type { MetaPlaylist, Playlist, Track } from "@/types/playlist";
 
 const field = "rounded-lg border border-foreground/20 bg-background px-3 text-sm";
 
@@ -32,6 +34,7 @@ function DetailsForm({ playlist, busy, onSave }: FormProps) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (await onSave(name, description)) {
+      toast.success("Changes saved");
       setName(name.trim());
       setDescription(description.trim());
     }
@@ -74,36 +77,38 @@ export function MetaPlaylistEditor({ id }: { id: string }) {
   const { data, error, busy, rename, add, addPlaylist, remove, move, destroy, retry } =
     useMetaPlaylistEditor(id, authenticated);
   const [confirming, setConfirming] = useState(false);
-  const [addedNote, setAddedNote] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/");
   }, [status, router]);
 
-  // Next.js keeps hidden pages: do not come back to an open dialog or an old message
-  useLayoutEffect(
-    () => () => {
-      setConfirming(false);
-      setAddedNote(null);
-    },
-    [],
-  );
+  // Next.js keeps hidden pages: do not come back to an open dialog
+  useLayoutEffect(() => () => setConfirming(false), []);
 
   async function takePlaylist(playlist: Playlist) {
-    setAddedNote(null);
     const result = await addPlaylist(playlist);
     if (result) {
-      setAddedNote(
+      toast.success(
         `“${playlist.name}”: ${trackLabel(result.added)} added` +
           (result.duplicates ? `, ${result.duplicates} already there and skipped.` : "."),
       );
     }
   }
 
+  async function addTrack(track: Track) {
+    if (await add(track)) toast.success(`“${track.title}” added`);
+  }
+
+  async function removeTrack(track: MetaTrack) {
+    if (await remove(track)) toast.success(`“${track.title ?? "Track"}” removed`);
+  }
+
   async function confirmDelete() {
     const deleted = await destroy();
     setConfirming(false);
-    if (deleted) router.replace("/dashboard");
+    if (!deleted) return;
+    toast.success("Meta playlist deleted");
+    router.replace("/dashboard");
   }
 
   return (
@@ -115,11 +120,7 @@ export function MetaPlaylistEditor({ id }: { id: string }) {
       {error && <ErrorBanner error={error} onRetry={retry} onReconnect={login} reconnectDisabled={loginBusy} />}
 
       {!data ? (
-        !error && (
-          <p className="text-sm text-foreground/60" role="status">
-            Loading playlist…
-          </p>
-        )
+        !error && <TrackListSkeleton />
       ) : (
         <>
           <header className="flex flex-wrap items-center justify-between gap-3">
@@ -138,10 +139,6 @@ export function MetaPlaylistEditor({ id }: { id: string }) {
               <PlaylistPicker enabled={authenticated} disabled={busy} onAdd={takePlaylist} />
             </div>
           </details>
-          <p className="text-sm text-foreground/60" role="status">
-            {addedNote}
-          </p>
-
           <section className="flex flex-col gap-2">
             <h2 className="text-xl font-semibold">{trackLabel(data.tracks.length)}</h2>
             <p className="text-sm text-foreground/60" role="status">
@@ -157,11 +154,11 @@ export function MetaPlaylistEditor({ id }: { id: string }) {
               soundcloudLoading={data.soundcloudLoading}
               busy={busy}
               onMove={move}
-              onRemove={remove}
+              onRemove={removeTrack}
             />
           </section>
 
-          <TrackSearch enabled={authenticated} addedKeys={new Set(data.tracks.map(trackKey))} disabled={busy} onAdd={add} />
+          <TrackSearch enabled={authenticated} addedKeys={new Set(data.tracks.map(trackKey))} disabled={busy} onAdd={addTrack} />
 
           <ConfirmDialog
             open={confirming}

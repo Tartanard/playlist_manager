@@ -1,4 +1,5 @@
 const { SoundCloudClient } = require('soundcloud-core');
+const logger = require('../utils/logger');
 
 /**
  * Reads public (or secret-link) SoundCloud playlists, and the playlists and likes of a public profile.
@@ -114,7 +115,7 @@ class SoundCloudService {
             items.push(...data.collection);
             next = data.next_href;
         }
-        if (next) console.warn(`[SoundCloud] Collection cut after ${items.length} elements`);
+        if (next) logger.warn(`[SoundCloud] Collection cut after ${items.length} elements`);
         return items;
     }
 
@@ -126,7 +127,7 @@ class SoundCloudService {
             } catch (error) {
                 if (error instanceof SoundCloudError) throw error;
                 this.client = null;
-                console.warn(`[SoundCloud] ${label} read failed (attempt ${attempt}): ${error.message}`);
+                logger.warn(`[SoundCloud] ${label} read failed (attempt ${attempt}): ${error.message}`);
             }
         }
         throw unavailable();
@@ -210,7 +211,7 @@ class SoundCloudService {
                 return await this.readWithLibrary(url);
             } catch (error) {
                 this.client = null;
-                console.warn(`[SoundCloud] Unofficial API failed (attempt ${attempt}): ${error.message}`);
+                logger.warn(`[SoundCloud] Unofficial API failed (attempt ${attempt}): ${error.message}`);
             }
         }
         return this.readWithOembed(url);

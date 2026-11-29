@@ -46,7 +46,7 @@ function Row({ track, soundcloudLoading, busy, onRemove }: RowProps) {
         {...attributes}
         {...listeners}
         aria-label={`Move ${shown.title}`}
-        className="h-14 w-8 shrink-0 cursor-grab touch-none text-foreground/50 active:cursor-grabbing"
+        className="h-14 w-8 shrink-0 cursor-grab touch-none text-foreground/60 active:cursor-grabbing"
       >
         ⠿
       </button>

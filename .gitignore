@@ -3,7 +3,9 @@
 .env.*
 !.env.example
 
-# database and logs
+# database, backups and logs
+backups/*
+!backups/.gitkeep
 *.db
 *.db-*
 logs/

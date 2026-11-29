@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
+import { toast } from "sonner";
 
 const ERROR_MESSAGES: Record<string, string> = {
   access_denied: "You declined the Spotify authorization.",
@@ -75,6 +76,7 @@ export function useSpotifyAuth() {
       if (!res.ok) throw new Error("logout failed");
       setConnected(null);
       await signOut({ redirect: false }); // refresh the client-side session state
+      toast.success("Spotify disconnected");
     } catch {
       setError("Could not disconnect. Please try again.");
     } finally {
