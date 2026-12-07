@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -8,8 +8,11 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { TrackListSkeleton } from "@/components/Skeleton";
 import { trackLabel } from "@/components/PlaylistCard";
 import { TrackItem } from "@/components/TrackItem";
+import { Downloaded, NotFound } from "@/components/TrackMarkers";
+import { YoutubePanel } from "@/components/YoutubePanel";
 import { useApiData } from "@/hooks/useApiData";
-import { displayTrack, trackKey } from "@/lib/metaTracks";
+import { useYoutubeRun } from "@/hooks/useYoutubeRun";
+import { displayTrack, isMissingFile, trackKey } from "@/lib/metaTracks";
 import type { MetaPlaylistResponse } from "@/types/playlist";
 
 /** while the backend is still reading SoundCloud tracks */
@@ -34,6 +37,17 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
     const timer = setTimeout(retry, POLL_MS);
     return () => clearTimeout(timer);
   }, [data, retry]);
+
+  const youtube = useYoutubeRun(id, status === "authenticated");
+  // each file downloaded by the run: read the set again, to show it on its track
+  const downloaded = youtube.run ? `${youtube.run.counts.done}:${youtube.run.status}` : null;
+  const seen = useRef(downloaded);
+  useEffect(() => {
+    if (seen.current === downloaded) return;
+    const first = seen.current === null;
+    seen.current = downloaded;
+    if (!first) retry();
+  }, [downloaded, retry]);
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
@@ -65,13 +79,24 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
               Reading SoundCloud tracks…
             </p>
           )}
+          <YoutubePanel
+            run={youtube.run}
+            error={youtube.error}
+            busy={youtube.busy}
+            platformTracks={data.tracks.filter((t) => t.platform !== "local").length}
+            onStart={youtube.start}
+            onCancel={youtube.cancel}
+          />
           {data.tracks.length === 0 ? (
             <p className="text-sm text-muted">This set has no track yet.</p>
           ) : (
             <ol>
               {data.tracks.map((track, i) => (
                 <li key={trackKey(track)}>
-                  <TrackItem number={i + 1} showPlatform track={displayTrack(track, data.soundcloudLoading)} />
+                  <TrackItem number={i + 1} showPlatform track={displayTrack(track, data.soundcloudLoading)}>
+                    {isMissingFile(track) && <NotFound />}
+                    {track.download && <Downloaded download={track.download} />}
+                  </TrackItem>
                 </li>
               ))}
             </ol>

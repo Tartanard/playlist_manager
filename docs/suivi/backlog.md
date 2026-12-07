@@ -34,3 +34,14 @@
 - [ ] Champ du lien limité à 500 caractères (le backend en accepte 2048)
 - [ ] Barre latérale : nom et nombre de morceaux d'un set périmés après modification
 - [ ] Barre latérale sur téléphone : le menu se rouvre au retour sur la page
+
+## Sprint 14
+- [x] Test backend instable « shutdown leaves no process and no temporary file » : à l'arrêt, si le délai de
+  grâce expirait, le dossier `.incomplete` vide restait (corrigé dans `downloadService.shutdown`)
+- [ ] Lire un fichier local depuis la page d'un set
+- [ ] Barre latérale : un set créé depuis « Downloads » n'y apparaît qu'au changement de page
+
+## Sprint 15
+- [ ] Choisir à la main parmi les résultats YouTube d'un morceau ignoré (aujourd'hui : coller le lien sur « Downloads »)
+- [ ] Un fichier collé à la main sur « Downloads » n'est pas lié au morceau du set
+- [ ] Historique des déroulés YouTube conservé après redémarrage

@@ -186,6 +186,35 @@ function initDatabase() {
         ON meta_playlist_tracks(platform, external_id)
     `);
 
+    // --------------------------------------------------- Sprint 14 additions --
+
+    // Audio files of the download folder put in a set: meta_playlist_tracks holds
+    // (platform 'local', SHA-256 of the content), and here is the name the file had when last
+    // seen, used when its content changed (tags edited) or to name a file that is gone.
+    // The folder is shared by all users, so is this table.
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS local_files (
+            hash TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+    `);
+
+    // --------------------------------------------------- Sprint 15 additions --
+
+    // The downloaded audio of a platform track (found on YouTube): the file is a row of local_files.
+    // One per track, shared by all users like the download folder. Identifiers only (SoundCloud too).
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS track_files (
+            platform TEXT NOT NULL,
+            external_id TEXT NOT NULL,
+            hash TEXT NOT NULL,
+            video_id TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (platform, external_id)
+        )
+    `);
+
     logger.info('[DB] Database initialized successfully!');
 }
 

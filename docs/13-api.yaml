@@ -19,10 +19,21 @@ components:
     Ref:
       type: object
       required: [platform, id]
+      description: "Une playlist source (spotify, soundcloud) ou un morceau (aussi local : fichier du dossier de téléchargement, id = SHA-256 de son contenu)"
       properties:
-        platform: { type: string, enum: [spotify, soundcloud] }
+        platform: { type: string, enum: [spotify, soundcloud, local] }
         id: { type: string }
     Refs: { type: array, items: { $ref: "#/components/schemas/Ref" } }
+    LocalFile:
+      type: object
+      required: [platform, file]
+      description: "Ajout d'un fichier audio à la racine du dossier de téléchargement, par son nom"
+      properties:
+        platform: { type: string, enum: [local] }
+        file: { type: string, maxLength: 255 }
+    NewTracks:
+      type: array
+      items: { oneOf: [{ $ref: "#/components/schemas/Ref" }, { $ref: "#/components/schemas/LocalFile" }] }
   responses:
     ok: { description: OK }
     created: { description: Créé }
@@ -112,11 +123,21 @@ paths:
                 name: { type: string, maxLength: 100 }
                 description: { type: string, maxLength: 1000 }
                 sources: { $ref: "#/components/schemas/Refs" }
-                tracks: { $ref: "#/components/schemas/Refs" }
-      responses: { "201": { $ref: "#/components/responses/created" } }
+                tracks: { $ref: "#/components/schemas/NewTracks" }
+      responses:
+        "201": { $ref: "#/components/responses/created" }
+        "404": { description: "track_not_found, source_not_found ou file_not_found (fichier absent, hors du dossier, pas audio)" }
   /api/meta-playlists/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
-    get: { summary: Détail, responses: { "200": { $ref: "#/components/responses/ok" } } }
+    get:
+      summary: "Détail : {playlist, tracks, soundcloudLoading}"
+      description: >
+        Un morceau illisible garde sa ligne avec available false. Un fichier local a aussi fileName (le dernier
+        nom connu s'il est introuvable), title (nom sans extension ni [id YouTube]) et externalUrl (la vidéo
+        YouTube d'origine si le nom la donne). Il est cherché par son contenu, puis par son dernier nom.
+        Un morceau Spotify ou SoundCloud a download : {fileName, available, youtubeUrl} s'il a été
+        téléchargé depuis YouTube, sinon null.
+      responses: { "200": { $ref: "#/components/responses/ok" } }
     put:
       summary: Renommer
       requestBody:
@@ -131,16 +152,18 @@ paths:
   /api/meta-playlists/{id}/tracks:
     parameters: [{ $ref: "#/components/parameters/id" }]
     post:
-      summary: Ajouter des morceaux (500 au plus)
+      summary: "Ajouter des morceaux (500 au plus) : {playlist, added, duplicates}"
       requestBody:
         content:
           application/json:
-            schema: { type: object, properties: { tracks: { $ref: "#/components/schemas/Refs" } } }
-      responses: { "200": { $ref: "#/components/responses/ok" } }
+            schema: { type: object, properties: { tracks: { $ref: "#/components/schemas/NewTracks" } } }
+      responses:
+        "200": { $ref: "#/components/responses/ok" }
+        "404": { description: "track_not_found ou file_not_found" }
   /api/meta-playlists/{id}/sources:
     parameters: [{ $ref: "#/components/parameters/id" }]
     post:
-      summary: Ajouter des playlists entières (20 au plus)
+      summary: Ajouter des playlists entières (20 au plus, spotify ou soundcloud)
       requestBody:
         content:
           application/json:
@@ -166,6 +189,41 @@ paths:
                 - { $ref: "#/components/schemas/Ref" }
                 - { type: object, properties: { position: { type: integer, minimum: 0 } } }
       responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/meta-playlists/{id}/youtube:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    get:
+      summary: "Dernier téléchargement YouTube du set : {run}, null s'il n'y en a pas eu depuis le démarrage"
+      description: >
+        run : {setId, setName, format, status (running, done, cancelled), error, counts {total, done, already,
+        skipped, failed, waiting}, items, startedAt, finishedAt}. Un item par morceau Spotify ou SoundCloud :
+        {platform, id, title, artist, durationMs, status (waiting, searching, downloading, done, already, skipped,
+        failed, cancelled), video, closest, fileName, reason, progress (pendant le téléchargement)}.
+        video et closest : {id, title, channel, durationSec, url}.
+      responses: { "200": { $ref: "#/components/responses/ok" } }
+    post:
+      summary: "Chercher chaque morceau sur YouTube (yt-dlp, sans API) et télécharger la vidéo retenue : {run}"
+      description: >
+        Retenue : durée à 3 % près (4 s au moins), pas une autre version (live, cover, remix…) sauf si le titre
+        du morceau la nomme, 60 % des mots du titre présents ; puis la plus proche en durée, « Official Audio »
+        ou chaîne « - Topic » préférées. Un morceau dont le fichier lié est présent n'est pas retéléchargé.
+        Un morceau à la fois, par la file des téléchargements.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { format: { type: string, enum: [m4a, mp3], default: m4a } }
+      responses:
+        "202": { description: "Lancé : {run}" }
+        "400": { description: invalid_body }
+        "404": { description: playlist_not_found }
+        "409": { description: "youtube_run_active (un seul à la fois par compte) ou soundcloud_loading" }
+        "503": { description: downloads_not_configured }
+    delete:
+      summary: "Annuler : le téléchargement en cours est annulé, les fichiers déjà téléchargés restent : {run}"
+      responses:
+        "200": { $ref: "#/components/responses/ok" }
+        "404": { description: youtube_run_not_found }
   /api/downloads:
     get:
       summary: "Dossier, téléchargements et fichiers audio du dossier : {enabled, directory, jobs, files} (files : {name, size, modifiedAt}, null si dossier illisible)"

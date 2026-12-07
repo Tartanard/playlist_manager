@@ -1,11 +1,12 @@
-import type { Playlist } from "@/types/playlist";
+import type { Playlist, TrackPlatform } from "@/types/playlist";
 
 export type Platform = Playlist["platform"];
 
-export const platformNames: Record<Platform, string> = {
+export const platformNames: Record<TrackPlatform, string> = {
   spotify: "Spotify",
   youtube: "YouTube",
   soundcloud: "SoundCloud",
+  local: "Local file",
 };
 
 /** Detail page of a playlist. Spotify is the default, so its links carry no parameter. */

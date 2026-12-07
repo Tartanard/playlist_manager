@@ -12,8 +12,9 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { Button } from "@/components/ui/Button";
+import { Downloaded, NotFound } from "@/components/TrackMarkers";
 import { TrackItem } from "@/components/TrackItem";
-import { displayTrack, trackKey, type MetaTrack } from "@/lib/metaTracks";
+import { displayTrack, isMissingFile, trackKey, type MetaTrack } from "@/lib/metaTracks";
 
 type Props = {
   tracks: MetaTrack[];
@@ -52,6 +53,8 @@ function Row({ track, soundcloudLoading, busy, onRemove }: RowProps) {
       </button>
       <div className="min-w-0 flex-1">
         <TrackItem track={shown} showPlatform>
+          {isMissingFile(track) && <NotFound />}
+          {track.download && <Downloaded download={track.download} />}
           <Button size="sm" variant="outline" onClick={() => onRemove(track)} disabled={busy} aria-label={`Remove ${shown.title}`}>
             ×
           </Button>

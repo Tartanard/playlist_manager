@@ -305,17 +305,21 @@
 - [x] Essai réel (m4a et mp3)
 
 ### Sprint 14 : sons téléchargés dans les sets
-- [ ] Identifiant des fichiers locaux, ajout aux sets, fichiers introuvables signalés
+- [x] Identifiant des fichiers locaux, ajout aux sets, fichiers introuvables signalés
 
-### Sprint 15 : bibliothèque de sons
+### Sprint 15 : morceaux d'un set retrouvés et téléchargés sur YouTube
+- [x] Recherche YouTube par yt-dlp (sans API), choix automatique par la durée, téléchargement
+- [x] Fichier lié au morceau du set, lien YouTube affiché
+
+### Sprint 16 : bibliothèque de sons
 - [ ] Tableau de tous les sons (fichiers locaux compris), tri et filtres
 - [ ] Genre, BPM, tonalité, tags, note et énergie ; tap tempo
 - [ ] Playlists dans la barre latérale (filtre de la bibliothèque)
 
-### Sprint 16 : BPM et tonalité automatiques
+### Sprint 17 : BPM et tonalité automatiques
 - [ ] Test de couverture (ReccoBeats), puis intégration
 
-### Sprint 17 : préparation des sets
+### Sprint 18 : préparation des sets
 - [ ] Panneau de set à côté de la bibliothèque, repères d'enchaînement
 
 ---

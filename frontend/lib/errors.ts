@@ -32,6 +32,12 @@ export function errorFor(status: number, body: ApiError, fallback: string): Play
   if (code === "downloads_not_configured") {
     return { code, message: "Downloads are turned off. Set DOWNLOAD_DIR in backend/.env, then restart the backend." };
   }
+  if (code === "youtube_run_active") {
+    return { code, message: "A YouTube download of a set is already running. Wait for it or cancel it." };
+  }
+  if (code === "file_not_found") {
+    return { code, message: "A file is no longer in the download folder. Reload the page and try again." };
+  }
   if (code === "download_not_found") return { code, message: "This download is no longer in the list." };
   if (code === "queue_full") return { code, message: "Too many downloads are waiting. Wait for one to finish or cancel one." };
   if (code === "playlist_not_found") return { code, message: "This playlist was not found in your library." };

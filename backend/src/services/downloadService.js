@@ -125,7 +125,11 @@ function readRequest(body) {
     return { url: parsed.url, format, playlist: parsed.playlist };
 }
 
-function create(userId, body) {
+/**
+ * Queue a download.
+ * @param {Function} [onFinish] - called once with the job when it ends (done, error or cancelled)
+ */
+function create(userId, body, onFinish) {
     const directory = downloadDirectory();
     if (!directory) {
         throw new DownloadError('Downloads are not configured (DOWNLOAD_DIR)', 503, 'downloads_not_configured');
@@ -141,6 +145,7 @@ function create(userId, body) {
         userId,
         directory,
         process: null,
+        onFinish,
         job: {
             id: crypto.randomUUID(),
             ...request,
@@ -179,6 +184,19 @@ function finish(record, status, error = null) {
     record.job.finishedAt = new Date().toISOString();
     if (status === 'done') record.job.progress = 100;
     prune(record.userId);
+    const { onFinish } = record;
+    record.onFinish = null;
+    try {
+        onFinish?.(view(record));
+    } catch (error) {
+        logger.error('[Downloads] A job follower failed', { jobId: record.job.id, error: error.stack });
+    }
+}
+
+/** A job of the user, or null (unknown or forgotten) */
+function job(userId, id) {
+    const record = (jobsByUser.get(userId) ?? []).find((r) => r.job.id === id);
+    return record ? view(record) : null;
 }
 
 /** Cancel an unfinished job, or remove a finished one from the list. Audio files are never deleted. */
@@ -405,6 +423,11 @@ async function shutdown() {
     if (current?.record === record) {
         record.process?.kill();
         fs.rmSync(staging, { recursive: true, force: true });
+        try {
+            fs.rmdirSync(path.dirname(staging)); // only when empty
+        } catch {
+            // other jobs' folders, or already gone
+        }
     }
 }
 
@@ -423,8 +446,11 @@ async function reset() {
 module.exports = {
     DownloadError,
     fileNotFound,
+    downloadDirectory,
     findFile,
+    listFiles,
     list,
+    job,
     create,
     remove,
     shutdown,

@@ -1,6 +1,6 @@
 # État du projet
 
-**Dernière mise à jour** : 2026-11-29
+**Dernière mise à jour** : 2026-12-07
 
 | Sprint | Sujet | État | Détail |
 |--------|-------|------|--------|
@@ -17,13 +17,14 @@
 | 11 | UI/UX DJ : style et structure | ✅ Validé avec un vrai compte | [suivi](DONE/2026-11-29_12-00-00_sprint11-style-structure.md) |
 | 12 | Téléchargement audio (yt-dlp) | ✅ Essai réel fait, revue faite au Sprint 13 | [suivi](DONE/2026-11-29_13-22-26_sprint12-telechargement.md) |
 | 13 | Lecteur audio | ✅ Essai réel fait | [suivi](DONE/2026-11-29_21-44-18_sprint13-lecteur-audio.md) |
+| 14 | Sons téléchargés dans les sets | ✅ Essai réel fait | [suivi](DONE/2026-11-29_21-47-04_sprint14-sons-telecharges-dans-les-sets.md) |
+| 15 | Morceaux d'un set retrouvés et téléchargés sur YouTube | ✅ Essai réel fait | [suivi](DONE/2026-12-07_12-00-00_sprint15-youtube-auto.md) |
 
 ## Prochaines étapes
 
-1. Sprint 14 : [sons téléchargés dans les sets](TODO/2026-11-29_21-47-04_sprint14-sons-telecharges-dans-les-sets.md)
-2. Sprint 15 : bibliothèque de sons et annotations
-3. Sprint 16 : BPM et tonalité automatiques
-4. Sprint 17 : préparation des sets
+1. Sprint 16 : bibliothèque de sons et annotations
+2. Sprint 17 : BPM et tonalité automatiques
+3. Sprint 18 : préparation des sets
 
 ## Limites connues
 

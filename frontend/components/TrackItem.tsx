@@ -24,6 +24,7 @@ type Props = {
 
 /** One track row, 56px high (TrackList relies on it). No audio preview: Spotify no longer provides it reliably. */
 export function TrackItem({ track, number, playlists, showPlatform, children }: Props) {
+  const { platform } = track;
   return (
     <div className="flex h-14 items-center gap-3 border-b border-line px-2">
       {number !== undefined && <span className="w-10 shrink-0 text-right text-sm text-muted">{number}</span>}
@@ -51,16 +52,22 @@ export function TrackItem({ track, number, playlists, showPlatform, children }: 
           {playlists?.map((p, i) => (
             <span key={p.id}>
               {i > 0 && ", "}
-              <Link href={playlistHref(track.platform, p.id)} className="underline">
-                {p.name}
-              </Link>
+              {platform === "local" ? (
+                p.name
+              ) : (
+                <Link href={playlistHref(platform, p.id)} className="underline">
+                  {p.name}
+                </Link>
+              )}
             </span>
           ))}
         </p>
       </div>
       {!playlists && <p className="hidden w-1/4 truncate text-sm text-muted md:block">{track.album}</p>}
       {showPlatform && (
-        <Badge tone={track.platform === "soundcloud" ? "soundcloud" : "neutral"}>{platformNames[track.platform]}</Badge>
+        <Badge tone={track.platform === "soundcloud" ? "soundcloud" : track.platform === "local" ? "info" : "neutral"}>
+          {platformNames[track.platform]}
+        </Badge>
       )}
       <span className={`shrink-0 text-sm tabular-nums text-muted ${showPlatform ? "hidden sm:inline" : ""}`}>
         {formatDuration(track.durationMs)}

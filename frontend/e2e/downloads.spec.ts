@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, test } from "./fixtures";
@@ -206,5 +206,71 @@ test("long links and file names do not make a phone scroll sideways", async ({ p
     await page.getByRole("button", { name: "Menu" }).click();
     expect(await overflow(page), theme).toBeLessThanOrEqual(0);
     await page.screenshot({ path: test.info().outputPath(`downloads-${theme}.png`), fullPage: true });
+  }
+});
+
+test("downloaded files are added to a new set, then to an existing one; a missing file stays, marked", async ({ page }) => {
+  mkdirSync(folderPath, { recursive: true });
+  const [kept, moved, gone] = ["Set song [setsong0001].mp3", "Set other.mp3", "Set gone.mp3"];
+  writeFileSync(path.join(folderPath, kept), "kept");
+  writeFileSync(path.join(folderPath, moved), "moved");
+  writeFileSync(path.join(folderPath, gone), "gone");
+  const files = [kept, moved, gone, "Set renamed.mp3"];
+  let setPath: string | null = null;
+  try {
+    await page.goto("/downloads");
+    const add = page.getByRole("button", { name: /^Add to a set/ });
+    await expect(add).toBeDisabled();
+    await page.getByRole("checkbox", { name: `Select ${kept}` }).check();
+    await page.getByRole("checkbox", { name: `Select ${moved}` }).check();
+    await add.click();
+
+    const dialog = page.getByRole("dialog", { name: "Add 2 files to a set" });
+    await dialog.getByRole("radio", { name: "A new set" }).check();
+    await dialog.getByRole("textbox", { name: "Name of the new set" }).fill("Downloaded mix");
+    await dialog.getByRole("button", { name: "Create the set" }).click();
+    await expect(dialog).toBeHidden();
+    const created = page.locator("[data-sonner-toast]", { hasText: "Set “Downloaded mix” created with 2 tracks." });
+    await created.getByRole("button", { name: "Open" }).click();
+    await expect(page.getByRole("heading", { name: "Downloaded mix" })).toBeVisible();
+    setPath = new URL(page.url()).pathname;
+
+    // the title of a download, without its video id, links to the video
+    await expect(page.getByRole("link", { name: "Set song", exact: true })).toHaveAttribute(
+      "href",
+      "https://www.youtube.com/watch?v=setsong0001",
+    );
+    // Next.js keeps the page left, hidden: only the shown one is searched
+    const main = page.getByRole("main");
+    await expect(main.getByText(kept, { exact: true })).toBeVisible();
+    await expect(main.getByText("Local file")).toHaveCount(2);
+
+    // a renamed file is found under its new name; a removed one stays, marked
+    await page.goto("/downloads");
+    await page.getByRole("checkbox", { name: `Select ${moved}` }).check();
+    await page.getByRole("checkbox", { name: `Select ${gone}` }).check();
+    await add.click();
+    const again = page.getByRole("dialog", { name: "Add 2 files to a set" });
+    await expect(again.getByRole("combobox", { name: "Set" })).toHaveValue(setPath.split("/").pop()!);
+    await again.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.locator("[data-sonner-toast]", { hasText: "“Downloaded mix”: 1 track added, 1 already there and skipped." })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: `Select ${moved}` })).not.toBeChecked();
+
+    renameSync(path.join(folderPath, moved), path.join(folderPath, "Set renamed.mp3"));
+    rmSync(path.join(folderPath, gone));
+    await page.goto(setPath);
+    await expect(main.getByText("Set · 3 tracks")).toBeVisible();
+    await expect(main.getByText("Set renamed.mp3", { exact: true })).toBeVisible();
+    await expect(main.getByText(`File not found: ${gone}`)).toBeVisible();
+    await expect(main.getByText("Not found", { exact: true })).toHaveCount(1);
+
+    // and in the editor too, where it can be removed
+    await page.goto(`${setPath}/edit`);
+    await expect(main.getByText("Not found", { exact: true })).toHaveCount(1);
+    await main.getByRole("button", { name: "Remove Set gone" }).click();
+    await expect(main.getByRole("heading", { name: "2 tracks" })).toBeVisible();
+  } finally {
+    for (const name of files) rmSync(path.join(folderPath, name), { force: true });
+    if (setPath) await page.request.delete(`/api${setPath.replace("/meta/", "/meta-playlists/")}`);
   }
 });

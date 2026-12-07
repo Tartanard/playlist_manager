@@ -14,7 +14,7 @@ S'appuie sur la liste « Files in the folder » de la page « Downloads ».
 - [x] Tests (`./quick_start.sh test` et `e2e`)
 - [x] Essai réel avec un fichier m4a et un fichier mp3
 
-Hors périmètre : enchaînement automatique, forme d'onde, annotations (voir Sprint 15, bibliothèque de sons).
+Hors périmètre : enchaînement automatique, forme d'onde, annotations (voir Sprint 16, bibliothèque de sons).
 
 ## Revue (2026-11-29)
 

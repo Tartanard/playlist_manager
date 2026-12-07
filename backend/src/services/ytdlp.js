@@ -238,4 +238,96 @@ function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onT
     return { done, stop, kill };
 }
 
-module.exports = { run, buildArgs, parseLine, readableError, MAX_PLAYLIST_ITEMS };
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const MAX_SEARCH_OUTPUT = 256 * 1024;
+
+/** One search result line: "PF|result|{json}" (printed by --print with the j conversion) */
+function parseResult(line) {
+    if (!line.startsWith('PF|result|')) return null;
+    let entry;
+    try {
+        entry = JSON.parse(line.slice('PF|result|'.length));
+    } catch {
+        return null;
+    }
+    if (!entry || !VIDEO_ID.test(entry.id ?? '')) return null;
+    const duration = Number(entry.duration);
+    return {
+        id: entry.id,
+        title: String(entry.title ?? '').slice(0, MAX_TITLE),
+        channel: entry.channel ? String(entry.channel).slice(0, MAX_TITLE) : null,
+        durationSec: Number.isFinite(duration) && duration > 0 ? duration : null
+    };
+}
+
+/**
+ * Search YouTube, without downloading: "ytsearch<count>:<query>" (no API key needed).
+ * @returns {{ done: Promise<Array<{id, title, channel, durationSec}>>, stop: () => void }}
+ *   done rejects with a short message when yt-dlp fails, cannot start, or takes more than timeoutMs
+ */
+function search(query, { count = 5, timeoutMs = 60000 } = {}) {
+    const env = { ...process.env };
+    for (const name of SECRETS) delete env[name];
+    const args = [
+        '--ignore-config',
+        '--js-runtimes', `node:${process.execPath}`,
+        '--flat-playlist',
+        '--no-exec',
+        '--socket-timeout', '30',
+        '--encoding', 'utf-8',
+        '--no-colors',
+        '--print', 'PF|result|%(.{id,title,channel,duration})j',
+        // after "--", the query cannot be read as an option
+        '--', `ytsearch${count}:${query.replace(/[\r\n]+/g, ' ')}`
+    ];
+
+    let child;
+    let stopped = false;
+    const done = new Promise((resolve, reject) => {
+        try {
+            child = spawn(executable(), args, { env, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
+        } catch (error) {
+            reject(new Error(`yt-dlp could not be started (${error.code ?? error.message})`));
+            return;
+        }
+        let out = '';
+        let errors = '';
+        const timer = setTimeout(() => {
+            stopped = 'timeout';
+            child.kill('SIGKILL');
+        }, timeoutMs);
+        child.stdout.setEncoding('utf8').on('data', (chunk) => {
+            if (out.length < MAX_SEARCH_OUTPUT) out += chunk;
+        });
+        child.stderr.setEncoding('utf8').on('data', (chunk) => {
+            if (errors.length < MAX_SEARCH_OUTPUT) errors += chunk;
+        });
+        child.on('error', (error) => {
+            clearTimeout(timer);
+            reject(new Error(error.code === 'ENOENT'
+                ? 'yt-dlp was not found. Install it or set YTDLP_PATH.'
+                : 'yt-dlp could not be started. Check YTDLP_PATH.'));
+        });
+        child.on('close', (code) => {
+            clearTimeout(timer);
+            if (stopped === 'timeout') return reject(new Error('The YouTube search took too long'));
+            if (stopped) return reject(new Error('The YouTube search was stopped'));
+            const results = out.split(/\r?\n/).map(parseResult).filter(Boolean);
+            const error = errors.split(/\r?\n/).filter((l) => l.startsWith('ERROR:')).pop();
+            if (code !== 0 && !results.length) {
+                return reject(new Error(error ? readableError(error) : `yt-dlp failed (exit code ${code})`));
+            }
+            resolve(results);
+        });
+    });
+    return {
+        done,
+        stop() {
+            if (!child || stopped) return;
+            stopped = true;
+            child.kill('SIGKILL');
+        }
+    };
+}
+
+module.exports = { run, search, buildArgs, parseLine, parseResult, readableError, MAX_PLAYLIST_ITEMS };

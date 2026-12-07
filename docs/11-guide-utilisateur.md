@@ -22,7 +22,8 @@ et playlists publiques) ou d'une playlist (lien secret pour une privée). Seul l
 « Refresh SoundCloud » relit le contenu.
 
 ## Sets
-Un set mélange des morceaux de plusieurs plateformes. Il n'existe que dans Playlist Finder.
+Un set mélange des morceaux de plusieurs plateformes et des fichiers téléchargés. Il n'existe que dans
+Playlist Finder.
 
 1. « + New set » : un nom, puis des playlists entières (la première est la base) et/ou des morceaux
 2. « Save » : les doublons sont gardés une seule fois
@@ -30,6 +31,19 @@ Un set mélange des morceaux de plusieurs plateformes. Il n'existe que dans Play
    espace), supprimer le set
 
 C'est une copie : il ne suit pas les changements des playlists d'origine.
+
+Fichiers téléchargés : sur « Downloads », cocher des fichiers de « Files in the folder », puis « Add to a set »
+(un set existant ou un nouveau). Ils apparaissent comme « Local file », avec leur nom de fichier ; le titre
+mène à la vidéo YouTube d'origine. Un fichier renommé est retrouvé. Un fichier supprimé ou déplacé hors du
+dossier reste dans le set, marqué « Not found » : le remettre dans le dossier, ou le retirer du set.
+
+Télécharger tout un set : sur la page du set, « Download from YouTube » (m4a ou mp3). Chaque morceau Spotify
+ou SoundCloud est cherché sur YouTube ; la vidéo retenue a la même durée (à quelques secondes près) et le même
+titre, et n'est pas une autre version (live, cover, remix…) sauf si le morceau en est une. Un morceau à la fois ;
+« Cancel » arrête. Un morceau téléchargé est marqué « Downloaded » (lien vers la vidéo) ; « File gone » si le
+fichier a quitté le dossier (un nouveau « Download from YouTube » le reprend). Les morceaux sans vidéo sûre sont
+listés sous « Skipped or failed », avec la raison et le résultat le plus proche : s'il est bon, coller son lien
+sur « Downloads ». La progression est perdue au redémarrage du serveur, pas les fichiers ni les marques.
 
 ## Téléchargements
 Pour ses propres vidéos YouTube ou des contenus sous licence libre.

@@ -1,10 +1,13 @@
 const model = require('../models/metaPlaylistModel');
 const library = require('./soundcloudLibrary');
+const localFiles = require('./localFiles');
 const playlistModel = require('../models/playlistModel');
 const { syncPlaylistTracks } = require('./spotifySyncService');
 
 const SOUNDCLOUD = 'soundcloud';
-const PLATFORMS = ['spotify', SOUNDCLOUD];
+const LOCAL = localFiles.PLATFORM;
+const SOURCE_PLATFORMS = ['spotify', SOUNDCLOUD];
+const TRACK_PLATFORMS = [...SOURCE_PLATFORMS, LOCAL];
 const MAX_NAME_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 1000;
 const MAX_ID_LENGTH = 100;
@@ -42,18 +45,35 @@ function parseDetails({ name, description } = {}) {
     return { name: name.trim(), description: description?.trim() || null };
 }
 
-/** [{platform, id}] of a request body: tracks, or source playlists */
-function parseRefs(list, field = 'tracks', max = MAX_TRACKS_PER_REQUEST) {
-    const valid = (r) => PLATFORMS.includes(r?.platform)
-        && typeof r.id === 'string' && r.id.length > 0 && r.id.length <= MAX_ID_LENGTH;
+const isText = (value, max) => typeof value === 'string' && value.length > 0 && value.length <= max;
+
+/**
+ * [{platform, id}] of a request body: tracks, or source playlists. A file of the download folder
+ * being added is given by its name, {platform: 'local', file}, and comes out as {platform, file}.
+ */
+function parseRefs(list, { field = 'tracks', max = MAX_TRACKS_PER_REQUEST, platforms = TRACK_PLATFORMS, adding = false } = {}) {
+    const byFile = (r) => adding && r.platform === LOCAL;
+    const valid = (r) => platforms.includes(r?.platform)
+        && (byFile(r) ? isText(r.file, localFiles.MAX_NAME_LENGTH) : isText(r.id, MAX_ID_LENGTH));
     if (!Array.isArray(list) || list.length > max || !list.every(valid)) {
+        const local = platforms.includes(LOCAL) && adding ? ", a downloaded file: {platform: 'local', file: <its name>}" : '';
         throw invalid(`${field} must be a list of at most ${max} {platform, id}`
-            + ` (platform: ${PLATFORMS.join(' or ')})`);
+            + ` (platform: ${platforms.join(' or ')}${local})`);
     }
-    return list.map(({ platform, id }) => ({ platform, id }));
+    return list.map((r) => (byFile(r) ? { platform: r.platform, file: r.file } : { platform: r.platform, id: r.id }));
 }
 
-const parseSources = (sources) => parseRefs(sources, 'sources', MAX_SOURCES_PER_REQUEST);
+const parseSources = (sources) =>
+    parseRefs(sources, { field: 'sources', max: MAX_SOURCES_PER_REQUEST, platforms: SOURCE_PLATFORMS });
+
+/** Tracks being added: the downloaded files given by their name are read, to get their id */
+async function identifyFiles(refs) {
+    const identified = [];
+    for (const ref of refs) { // one at a time: a file is read whole
+        identified.push(ref.platform === LOCAL ? await localFiles.identify(ref.file) : ref);
+    }
+    return identified;
+}
 
 const soundcloudIds = (refs) => refs.filter((r) => r.platform === SOUNDCLOUD).map((r) => r.id);
 
@@ -66,8 +86,9 @@ const findTrack = (userId, memory, { platform, id }) => (platform === SOUNDCLOUD
     ? memory.tracks.get(id) ?? null
     : model.findStoredTrack(userId, platform, id));
 
-/** Refuse the whole request if one track is unknown to this user */
-async function assertKnown(userId, refs) {
+/** Refuse the whole request if one platform track is unknown to this user (files: see identifyFiles) */
+async function assertKnown(userId, tracks) {
+    const refs = tracks.filter((r) => r.platform !== LOCAL);
     const memory = await readMemory(userId, refs);
     const unknown = refs.filter((ref) => !findTrack(userId, memory, ref));
     if (!unknown.length) return;
@@ -123,9 +144,10 @@ async function readSources(userId, sources) {
 /** body: { name, description?, sources?, tracks? }. The tracks of the sources come first. */
 async function create(userId, body) {
     const details = parseDetails(body);
-    const refs = parseRefs(body.tracks ?? []);
+    const parsed = parseRefs(body.tracks ?? [], { adding: true });
     const sources = parseSources(body.sources ?? []);
-    await assertKnown(userId, refs);
+    await assertKnown(userId, parsed);
+    const refs = await identifyFiles(parsed);
     const fromSources = await readSources(userId, sources);
     return model.find(userId, model.create(userId, details, [...fromSources, ...refs]));
 }
@@ -143,30 +165,51 @@ async function addSources(userId, playlistId, body) {
 
 async function addTracks(userId, playlistId, body) {
     get(userId, playlistId);
-    const refs = parseRefs(body?.tracks);
-    if (!refs.length) throw invalid('tracks is empty');
-    await assertKnown(userId, refs);
-    get(userId, playlistId); // it may have been deleted while SoundCloud was loading
+    const parsed = parseRefs(body?.tracks, { adding: true });
+    if (!parsed.length) throw invalid('tracks is empty');
+    await assertKnown(userId, parsed);
+    const refs = await identifyFiles(parsed);
+    get(userId, playlistId); // it may have been deleted while SoundCloud or the files were read
     const result = model.addTracks(Number(playlistId), refs);
     return { playlist: model.find(userId, playlistId), ...result };
 }
 
+const EMPTY_TRACK = {
+    title: null, artist: null, album: null, durationMs: null, imageUrl: null, externalUrl: null, isrc: null
+};
+
 /**
  * The playlist and its tracks. A track whose content cannot be read any more (SoundCloud link
- * removed, track deleted...) is kept, with available: false and no title.
+ * removed, track deleted...) is kept, with available: false and no title. A downloaded file
+ * (platform 'local') also has its file name; when it is not found, it keeps its last known name.
+ * A platform track has `download`: its file downloaded from YouTube, or null.
  */
 async function detail(userId, playlistId) {
     const playlist = get(userId, playlistId);
     const refs = model.listRefs(Number(playlistId));
     const memory = await readMemory(userId, refs);
+    const links = localFiles.linksOf(refs);
+    const files = await localFiles.locate([
+        ...refs.filter((r) => r.platform === LOCAL).map((r) => r.id),
+        ...[...links.values()].map((l) => l.hash)
+    ]);
     const tracks = refs.map((ref) => {
+        if (ref.platform === LOCAL) {
+            const { name, found } = files.get(ref.id);
+            return { ...EMPTY_TRACK, ...localFiles.describe(name), ...ref, available: found };
+        }
         const found = findTrack(userId, memory, ref);
+        const link = links.get(`${ref.platform}:${ref.id}`);
+        const file = link && files.get(link.hash);
         return {
-            title: null, artist: null, album: null, durationMs: null,
-            imageUrl: null, externalUrl: null, isrc: null,
+            ...EMPTY_TRACK,
             ...found,
             ...ref,
-            available: Boolean(found)
+            available: Boolean(found),
+            // its audio, downloaded from YouTube
+            download: link
+                ? { fileName: file.name, available: file.found, youtubeUrl: localFiles.youtubeUrl(link.videoId) }
+                : null
         };
     });
     return { playlist, tracks, soundcloudLoading: memory.loading };

@@ -32,9 +32,12 @@ export interface SoundCloudResponse {
   error: string | null;
 }
 
+/** "local": an audio file of the download folder, only in sets */
+export type TrackPlatform = Playlist["platform"] | "local";
+
 export interface Track {
   id: string;
-  platform: Playlist["platform"];
+  platform: TrackPlatform;
   title: string;
   artist: string;
   album: string | null;
@@ -75,14 +78,74 @@ export interface MetaPlaylist {
 
 export interface MetaPlaylistResponse {
   playlist: MetaPlaylist;
-  /** available false: the content cannot be read any more, only the reference is left */
+  /**
+   * available false: the content cannot be read any more, only the reference is left.
+   * A downloaded file (platform "local", id: SHA-256 of its content) has its file name, the last
+   * known one when it is not found; externalUrl is then the YouTube video it came from, if any.
+   */
   tracks: (Omit<Track, "title" | "artist"> & {
     title: string | null;
     artist: string | null;
+    fileName?: string | null;
+    /** a platform track: its audio downloaded from YouTube, null if none */
+    download?: TrackDownload | null;
     position: number;
     available: boolean;
   })[];
   soundcloudLoading: boolean;
+}
+
+export interface TrackDownload {
+  fileName: string;
+  /** false: the file is no longer in the download folder */
+  available: boolean;
+  youtubeUrl: string | null;
+}
+
+export interface YoutubeVideo {
+  id?: string;
+  title?: string;
+  channel?: string | null;
+  durationSec?: number | null;
+  url: string;
+}
+
+export type YoutubeItemStatus =
+  | "waiting"
+  | "searching"
+  | "downloading"
+  | "done"
+  | "already"
+  | "skipped"
+  | "failed"
+  | "cancelled";
+
+/** "Download from YouTube" of a set: one item per Spotify or SoundCloud track */
+export interface YoutubeRun {
+  setId: string;
+  setName: string;
+  format: "m4a" | "mp3";
+  status: "running" | "done" | "cancelled";
+  /** why the run stopped early (yt-dlp missing...) */
+  error: string | null;
+  counts: { total: number; done: number; already: number; skipped: number; failed: number; waiting: number };
+  items: {
+    platform: TrackPlatform;
+    id: string;
+    title: string | null;
+    artist: string | null;
+    status: YoutubeItemStatus;
+    /** the video taken */
+    video: YoutubeVideo | null;
+    /** skipped: the nearest result by length, to check by hand */
+    closest: YoutubeVideo | null;
+    fileName: string | null;
+    reason: string | null;
+    /** while downloading, 0 to 100 */
+    progress?: number;
+  }[];
+  startedAt: string;
+  finishedAt: string | null;
 }
 
 export interface ApiError {

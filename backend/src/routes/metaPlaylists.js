@@ -4,10 +4,13 @@ const router = express.Router();
 const internalAuth = require('../middleware/internalAuth');
 const { apiLimiter } = require('../middleware/rateLimit');
 const metaPlaylists = require('../services/metaPlaylistService');
+const youtubeRuns = require('../services/youtubeRunService');
 
 /**
  * Meta-playlists (tracks from several platforms), called by the Next.js server (BFF).
  * A track, or a source playlist, is designated by { platform: 'spotify'|'soundcloud', id: <id on the platform> }.
+ * A track can also be an audio file of the download folder: { platform: 'local', id: <SHA-256 of its content> },
+ * added by its name: { platform: 'local', file: <name> }.
  */
 router.use(internalAuth, apiLimiter);
 
@@ -56,6 +59,22 @@ router.delete('/:id/tracks/:platform/:trackId', (req, res) => {
 /** PUT /api/meta-playlists/:id/reorder  { platform, id, position } (one move, 0 = first) -> { playlist } */
 router.put('/:id/reorder', (req, res) => {
     res.json({ playlist: metaPlaylists.moveTrack(req.user.id, req.params.id, req.body) });
+});
+
+/**
+ * Download from YouTube the tracks of the set (see youtubeRunService).
+ * GET -> { run } (the last one, or null); POST { format? } -> 202 { run }; DELETE -> { run } (cancelled)
+ */
+router.get('/:id/youtube', (req, res) => {
+    res.json({ run: youtubeRuns.get(req.user.id, req.params.id) });
+});
+
+router.post('/:id/youtube', async (req, res) => {
+    res.status(202).json({ run: await youtubeRuns.start(req.user.id, req.params.id, req.body) });
+});
+
+router.delete('/:id/youtube', (req, res) => {
+    res.json({ run: youtubeRuns.cancel(req.user.id, req.params.id) });
 });
 
 module.exports = router;

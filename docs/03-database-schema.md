@@ -196,12 +196,46 @@ SoundCloud. La synchro Spotify conserve dans `tracks` les morceaux utilisés ici
 CREATE TABLE meta_playlist_tracks (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     playlist_id INTEGER NOT NULL,
-    platform TEXT NOT NULL,      -- 'spotify' ou 'soundcloud'
-    external_id TEXT NOT NULL,
+    platform TEXT NOT NULL,      -- 'spotify', 'soundcloud' ou 'local'
+    external_id TEXT NOT NULL,   -- 'local' : SHA-256 du contenu du fichier
     position INTEGER NOT NULL,   -- à partir de 0
     added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
     UNIQUE(playlist_id, platform, external_id)
+);
+```
+
+### Fichiers du dossier de téléchargement : `local_files`
+
+Un fichier audio du dossier de téléchargement mis dans un set est identifié par le SHA-256 de son contenu
+(`meta_playlist_tracks.platform = 'local'`) : il est retrouvé après avoir été renommé. Le dernier nom vu est
+gardé ici : si le contenu a changé (tags modifiés dans un autre logiciel), le fichier de ce nom est pris ; un
+fichier introuvable reste dans le set, affiché avec ce nom. Un fichier renommé *et* modifié est perdu.
+Les empreintes sont calculées à l'ajout, puis gardées en mémoire tant que taille et date du fichier ne changent
+pas. Le dossier est commun à tous les comptes, cette table aussi.
+
+```sql
+CREATE TABLE local_files (
+    hash TEXT PRIMARY KEY,       -- SHA-256 du contenu
+    name TEXT NOT NULL,          -- dernier nom connu dans le dossier
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### Morceaux téléchargés depuis YouTube : `track_files`
+
+Le fichier audio d'un morceau Spotify ou SoundCloud, trouvé et téléchargé sur YouTube depuis un set (Sprint 15).
+Le morceau reste dans le set ; ce lien dit quel fichier du dossier est le sien (un seul par morceau, commun à
+tous les comptes comme le dossier). Que des identifiants, SoundCloud compris.
+
+```sql
+CREATE TABLE track_files (
+    platform TEXT NOT NULL,      -- 'spotify' ou 'soundcloud'
+    external_id TEXT NOT NULL,
+    hash TEXT NOT NULL,          -- local_files.hash
+    video_id TEXT,               -- vidéo YouTube téléchargée
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (platform, external_id)
 );
 ```
 
