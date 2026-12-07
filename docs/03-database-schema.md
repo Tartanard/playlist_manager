@@ -214,10 +214,15 @@ fichier introuvable reste dans le set, affiché avec ce nom. Un fichier renommé
 Les empreintes sont calculées à l'ajout, puis gardées en mémoire tant que taille et date du fichier ne changent
 pas. Le dossier est commun à tous les comptes, cette table aussi.
 
+Un téléchargement est nommé d'après le seul titre de la vidéo (`<titre>.m4a`, `<titre> (2).m4a` pour une autre
+vidéo du même titre) : son identifiant YouTube est noté ici à l'enregistrement, pour le lien vers la vidéo.
+Les fichiers plus anciens, `<titre> [<id>].m4a`, se renomment avec `node backend/scripts/rename-downloads.js`.
+
 ```sql
 CREATE TABLE local_files (
     hash TEXT PRIMARY KEY,       -- SHA-256 du contenu
     name TEXT NOT NULL,          -- dernier nom connu dans le dossier
+    video_id TEXT,               -- vidéo YouTube d'origine (fichier téléchargé ici), sinon NULL
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 ```

@@ -45,3 +45,18 @@
 - [ ] Choisir à la main parmi les résultats YouTube d'un morceau ignoré (aujourd'hui : coller le lien sur « Downloads »)
 - [ ] Un fichier collé à la main sur « Downloads » n'est pas lié au morceau du set
 - [ ] Historique des déroulés YouTube conservé après redémarrage
+
+## Hors sprint (2026-12-07)
+- [x] Noms des téléchargements sans le suffixe ` [<id YouTube>]` : `<titre>.m4a`, `<titre> (2).m4a` pour une autre
+  vidéo du même titre ; l'id est noté dans `local_files.video_id`. Anciens fichiers renommés avec
+  `backend/scripts/rename-downloads.js` (4 fichiers)
+- [ ] Un fichier dont les tags ont été modifiés n'est plus reconnu : le retélécharger donne `<titre> (2)`
+- [x] Rangement des docs : `MIGRATION_to_RASPBERRY.md` devient `docs/14-migration-raspberry.md`, index à jour
+
+## Docs (relevé du rangement du 2026-12-07)
+- [ ] Sections YouTube API / OAuth Google périmées : 01 (objectifs), 02 (schéma), 04 §2, 05 (OAuth, `GOOGLE_*`),
+  06 (Feature 1.1), 07 (sprints 5-6, timeline) ; à couper ou marquer « périmé »
+- [ ] `10-testing-strategy.md` largement théorique (CI, configs jest, Lighthouse inexistants) : à réécrire ou archiver
+- [ ] `05-authentication.md` : URL `localhost:3000` au lieu de `127.0.0.1:3001`
+- [ ] Fiche du Sprint 12 dans `DONE/` : case « Revue de code et de sécurité » non cochée (faite au Sprint 13)
+- [ ] Doublons : backlog de `07-roadmap.md` et `suivi/backlog.md` ; `12-deploiement.md` et `14-migration-raspberry.md`

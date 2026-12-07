@@ -195,8 +195,8 @@ async function detail(userId, playlistId) {
     ]);
     const tracks = refs.map((ref) => {
         if (ref.platform === LOCAL) {
-            const { name, found } = files.get(ref.id);
-            return { ...EMPTY_TRACK, ...localFiles.describe(name), ...ref, available: found };
+            const { name, found, videoId } = files.get(ref.id);
+            return { ...EMPTY_TRACK, ...localFiles.describe(name, videoId), ...ref, available: found };
         }
         const found = findTrack(userId, memory, ref);
         const link = links.get(`${ref.platform}:${ref.id}`);

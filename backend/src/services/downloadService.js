@@ -13,6 +13,7 @@ const logger = require('../utils/logger');
  * Each job downloads into its own folder, DOWNLOAD_DIR/.incomplete/<job id>: yt-dlp may reuse
  * and delete a file with the same name it finds next to it. Only finished audio files are then
  * moved into DOWNLOAD_DIR, and an existing file is never overwritten (its tags may have been edited).
+ * A file is named after the video title only; its video id is kept in the database (localFiles).
  */
 
 class DownloadError extends Error {
@@ -247,8 +248,24 @@ async function moveWithoutOverwrite(source, destination) {
     return true;
 }
 
-/** Move a file reported by yt-dlp into the download folder */
-async function save(record, staging, reported) {
+// "<title> (2).m4a" and so on, for different videos with the same title
+const MAX_SAME_NAME = 50;
+
+// required when used: localFiles requires this module
+const localFiles = () => require('./localFiles');
+
+/** Same video as the file already there? Unknown (downloaded elsewhere, or tags edited): no */
+async function sameVideo(file, videoId) {
+    if (!videoId) return false;
+    return (await localFiles().videoIdOf(file).catch(() => null)) === videoId;
+}
+
+/**
+ * Move a file reported by yt-dlp into the download folder, named after its title only.
+ * The same video downloaded again keeps the file already there; another video with the same
+ * title gets "<title> (2)". The video id is noted in the database (link to YouTube).
+ */
+async function save(record, staging, { filepath: reported, videoId }) {
     const source = path.resolve(staging, reported);
     // only an audio file of the job's own folder, whatever the output says
     if (path.dirname(source) !== staging || path.extname(source).toLowerCase() !== `.${record.job.format}`
@@ -256,10 +273,26 @@ async function save(record, staging, reported) {
         throw new Error(`Unexpected file reported by yt-dlp: ${reported}`);
     }
 
-    const name = path.basename(source);
-    const moved = await moveWithoutOverwrite(source, path.join(record.directory, name));
-    if (!moved) logger.info('[Downloads] File already there, kept as it is', { jobId: record.job.id, file: name });
-    if (!record.job.files.includes(name)) record.job.files.push(name);
+    const extension = path.extname(source);
+    const title = path.basename(source, extension);
+    for (let n = 1; n <= MAX_SAME_NAME; n++) {
+        const name = n === 1 ? `${title}${extension}` : `${title} (${n})${extension}`;
+        const destination = path.join(record.directory, name);
+        let kept = await moveWithoutOverwrite(source, destination);
+        if (kept) {
+            await localFiles().rememberDownload(destination, videoId).catch((error) => {
+                logger.warn('[Downloads] Cannot note the video of a file', { file: name, error: error.message });
+            });
+        } else if (await sameVideo(destination, videoId)) {
+            logger.info('[Downloads] File already there, kept as it is', { jobId: record.job.id, file: name });
+            kept = true;
+        }
+        if (kept) {
+            if (!record.job.files.includes(name)) record.job.files.push(name);
+            return;
+        }
+    }
+    throw new Error(`Too many files named after "${title}"`);
 }
 
 /** Progress of the whole job. The last 10% of an item are its conversion. */
@@ -343,7 +376,7 @@ async function runJob(record, staging) {
                 job.title = title;
             },
             onProgress: (progress) => applyProgress(job, progress),
-            onFile: (reported) => {
+            onFile: (reported) => { // { filepath, videoId }
                 if (job.status !== 'running') return;
                 moves = moves.then(() => save(record, staging, reported)).then(
                     () => {

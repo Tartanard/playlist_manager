@@ -42,7 +42,7 @@ Bienvenue dans la documentation complète du projet Playlist Finder.
    - Limitations légales (téléchargement)
 
 7. **[07-roadmap.md](./07-roadmap.md)**
-   - Planning détaillé sur 10 sprints
+   - Planning détaillé des sprints 1 à 18 (MVP puis phase DJ)
    - Timeline résumée
    - Backlog post-MVP
 
@@ -56,12 +56,15 @@ Bienvenue dans la documentation complète du projet Playlist Finder.
 9. **[11-guide-utilisateur.md](./11-guide-utilisateur.md)** : utiliser l'application
 10. **[12-deploiement.md](./12-deploiement.md)** : déploiement en local, sauvegarde
 11. **[13-api.yaml](./13-api.yaml)** : API du backend (OpenAPI)
+12. **[14-migration-raspberry.md](./14-migration-raspberry.md)** : étude de migration vers un Raspberry Pi, synchronisation horaire
 
 ## Suivi et archive
 
 - [suivi/](./suivi/STATUS.md) : état d'avancement, TODO, DONE, [backlog](./suivi/backlog.md)
-- [archive/](./archive/) : documents périmés, gardés pour l'historique (guides SoundCloud d'origine `08` et `09`,
-  ancien changelog de la documentation)
+- [archive/](./archive/) : documents périmés, gardés pour l'historique :
+  [08-soundcloud-integration.md](./archive/08-soundcloud-integration.md) et
+  [09-quick-start-soundcloud.md](./archive/09-quick-start-soundcloud.md) (guides SoundCloud d'origine),
+  [CHANGELOG.md](./archive/CHANGELOG.md) (ancien changelog de la documentation)
 
 ## Points importants
 

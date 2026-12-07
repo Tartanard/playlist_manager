@@ -200,6 +200,9 @@ function initDatabase() {
         )
     `);
 
+    // The YouTube video a downloaded file comes from (its name has only the title)
+    addColumnIfMissing('local_files', 'video_id', 'TEXT');
+
     // --------------------------------------------------- Sprint 15 additions --
 
     // The downloaded audio of a platform track (found on YouTube): the file is a row of local_files.

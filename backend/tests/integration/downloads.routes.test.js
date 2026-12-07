@@ -5,7 +5,10 @@ const path = require('path');
 const request = require('supertest');
 
 const app = require('../../src/app');
+const db = require('../../src/config/database');
+const { initDatabase } = require('../../src/db/init');
 const downloads = require('../../src/services/downloadService');
+const localFiles = require('../../src/services/localFiles');
 const ytdlp = require('../../src/services/ytdlp');
 const { parseYoutubeUrl } = require('../../src/utils/youtubeUrl');
 
@@ -68,7 +71,13 @@ async function startSlow(env = {}) {
     return { job, pids };
 }
 
+beforeAll(() => {
+    initDatabase();
+});
+
 beforeEach(() => {
+    db.exec('DELETE FROM local_files');
+    localFiles.reset();
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'pf-downloads-'));
     directory = path.join(root, 'music'); // does not exist yet
     process.env.DOWNLOAD_DIR = directory;
@@ -126,7 +135,7 @@ describe('files of the folder', () => {
         const res = await get().expect(200);
         expect(res.body.jobs).toEqual([]);
         expect(res.body.files).toEqual([
-            { name: `Fake song ${ID} [${ID}].m4a`, size: expect.any(Number), modifiedAt: expect.any(String) }
+            { name: `Fake song ${ID}.m4a`, size: expect.any(Number), modifiedAt: expect.any(String) }
         ]);
     });
 
@@ -303,7 +312,7 @@ describe('downloading', () => {
         });
 
         const job = await finished(created.id);
-        const name = `Fake song ${ID} [${ID}].m4a`;
+        const name = `Fake song ${ID}.m4a`;
         expect(job).toMatchObject({
             status: 'done', progress: 100, title: `Fake song ${ID}`, files: [name], error: null,
             itemIndex: null, itemCount: null, finishedAt: expect.any(String)
@@ -321,7 +330,7 @@ describe('downloading', () => {
             `node:${process.execPath}`, 'bestaudio[ext=mp3]/bestaudio/best']));
         expect(args[args.indexOf('--paths') + 1]).toBe(staging(job.id));
         expect(args).not.toContain('--playlist-items');
-        expect(job.files).toEqual([`Fake song ${ID} [${ID}].mp3`]);
+        expect(job.files).toEqual([`Fake song ${ID}.mp3`]);
     });
 
     test('caps a playlist at 200 videos', () => {
@@ -329,27 +338,45 @@ describe('downloading', () => {
         expect(args).toEqual(expect.arrayContaining(['--yes-playlist', '--playlist-items', '1:200']));
     });
 
-    test('never overwrites an existing file', async () => {
-        const name = `Fake song ${ID} [${ID}].m4a`;
+    test('never overwrites a file of the same name: the new one gets "(2)"', async () => {
+        const name = `Fake song ${ID}.m4a`;
         fs.mkdirSync(directory);
         fs.writeFileSync(path.join(directory, name), 'tags edited by hand');
 
         const job = await download({ url: watch(ID) });
-        expect(job).toMatchObject({ status: 'done', files: [name], error: null });
+        expect(job).toMatchObject({ status: 'done', files: [`Fake song ${ID} (2).m4a`], error: null });
         expect(fs.readFileSync(path.join(directory, name), 'utf8')).toBe('tags edited by hand');
-        expect(files()).toEqual([name]);
+        expect(files()).toEqual([`Fake song ${ID} (2).m4a`, name]);
+    });
+
+    test('keeps the file already there when the same video is downloaded again', async () => {
+        await download({ url: watch(ID) });
+        const job = await download({ url: watch(ID) });
+        expect(job).toMatchObject({ status: 'done', files: [`Fake song ${ID}.m4a`] });
+        expect(files()).toEqual([`Fake song ${ID}.m4a`]);
+    });
+
+    test('names the file after the title only, and notes its video in the database', async () => {
+        await download({ url: watch('sametitle01') });
+        const job = await download({ url: watch('sametitle02') });
+        expect(job.files).toEqual(['Same title (2).m4a']);
+        expect(files()).toEqual(['Same title (2).m4a', 'Same title.m4a']);
+        expect(db.prepare('SELECT name, video_id FROM local_files ORDER BY name').all()).toEqual([
+            { name: 'Same title (2).m4a', video_id: 'sametitle02' },
+            { name: 'Same title.m4a', video_id: 'sametitle01' }
+        ]);
     });
 
     test('keeps the m4a when the mp3 of the same video is downloaded', async () => {
         await download({ url: watch(ID) });
         await download({ url: watch(ID), format: 'mp3' });
-        expect(files()).toEqual([`Fake song ${ID} [${ID}].m4a`, `Fake song ${ID} [${ID}].mp3`]);
+        expect(files()).toEqual([`Fake song ${ID}.m4a`, `Fake song ${ID}.mp3`]);
     });
 
     test.each(['EPERM', 'ENOTSUP'])('renames when a hard link is refused (%s)', async (code) => {
         jest.spyOn(fs.promises, 'link').mockRejectedValue(Object.assign(new Error(code), { code }));
         const job = await download({ url: watch(ID) });
-        const name = `Fake song ${ID} [${ID}].m4a`;
+        const name = `Fake song ${ID}.m4a`;
         expect(job).toMatchObject({ status: 'done', files: [name] });
         expect(fs.readFileSync(path.join(directory, name), 'utf8')).toBe(`fake m4a audio of ${ID}`);
         expect(files()).toEqual([name]);
@@ -404,7 +431,7 @@ describe('downloading', () => {
         const job = await download({ url: 'https://www.youtube.com/playlist?list=PLfail' });
         expect(job).toMatchObject({ status: 'done', error: '1 video could not be downloaded', itemCount: 3 });
         expect(job.files).toEqual([
-            'Fake song playlist001 [playlist001].m4a', 'Fake song playlist002 [playlist002].m4a'
+            'Fake song playlist001.m4a', 'Fake song playlist002.m4a'
         ]);
         expect(files()).toEqual(job.files);
     });
@@ -412,7 +439,7 @@ describe('downloading', () => {
     test('does not stop a silent yt-dlp that is still writing, like during a long conversion', async () => {
         downloads.settings.idleTimeoutMs = 300;
         const job = await start({ url: watch(SLOW) });
-        const part = path.join(staging(job.id), `Fake song ${SLOW} [${SLOW}].m4a.part`);
+        const part = path.join(staging(job.id), `Fake song ${SLOW}.m4a.part`);
         await until(() => fs.existsSync(part));
         for (let i = 0; i < 12; i++) {
             fs.appendFileSync(part, 'more');
@@ -437,7 +464,9 @@ describe('reading the output', () => {
             .toEqual({ type: 'progress', percent: 45.5, itemIndex: null, itemCount: null });
         expect(ytdlp.parseLine('PF|progress|id|N/A%|3|12'))
             .toEqual({ type: 'progress', percent: null, itemIndex: 3, itemCount: 12 });
-        expect(ytdlp.parseLine('PF|file|/a/b|c.m4a')).toEqual({ type: 'file', filepath: '/a/b|c.m4a' });
+        expect(ytdlp.parseLine('PF|file|abcdefghijk|/a/b|c.m4a'))
+            .toEqual({ type: 'file', videoId: 'abcdefghijk', filepath: '/a/b|c.m4a' });
+        expect(ytdlp.parseLine('PF|file|NA|/a/b.m4a')).toEqual({ type: 'file', videoId: null, filepath: '/a/b.m4a' });
         expect(ytdlp.parseLine('[download] 10%')).toBeNull();
     });
 
@@ -519,7 +548,7 @@ describe('cancel, queue and users', () => {
         await del(slow.id).expect(200);
         expect((await finished(second.id)).status).toBe('done');
         expect((await jobOf(third.id)).status).toBe('cancelled');
-        expect(files()).toEqual([`Fake song ${ID} [${ID}].m4a`]);
+        expect(files()).toEqual([`Fake song ${ID}.m4a`]);
     });
 
     test('refuses more than 20 unfinished jobs per user', async () => {

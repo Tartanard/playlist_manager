@@ -5,6 +5,7 @@
  * Never goes on the network. Behaviour by video id:
  *   failfailfai  "ERROR: ..." and exit code 1
  *   slowslowslo  title and some progress, then hangs until killed
+ *   sametitle**  succeeds, with the title "Same title" (two videos, one file name)
  *   other ids    succeeds, with the title "Fake song <id>"
  * A playlist (--yes-playlist and list=) has the videos "playlist001" and "playlist002";
  * a list id containing "fail" adds "failfailfai" between them, "slow" adds "slowslowslo" last.
@@ -97,8 +98,9 @@ for (let i = 0; i < videos.length; i++) {
         continue;
     }
 
-    print('title', id, `Fake song ${id}`);
-    const name = `Fake song ${id} [${id}].${format}`;
+    const title = id.startsWith('sametitle') ? 'Same title' : `Fake song ${id}`;
+    print('title', id, title);
+    const name = `${title}.${format}`;
 
     if (id === 'slowslowslo') {
         fs.writeFileSync(path.join(directory, `${name}.part`), 'partial');
@@ -112,7 +114,7 @@ for (let i = 0; i < videos.length; i++) {
     print('progress', id, '100.0%', ...position);
     const file = path.join(directory, name);
     fs.writeFileSync(file, `fake ${format} audio of ${id}`);
-    print('file', file);
+    print('file', id, file);
 }
 
 if (failures) process.exitCode = 1;

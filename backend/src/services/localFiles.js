@@ -9,12 +9,14 @@ const downloads = require('./downloadService');
  * its content, so that it is still found after being renamed. Its last known name is kept in
  * `local_files`: when the content changed (tags edited in another program), the file of that
  * name is taken instead. A file both renamed and changed is lost (shown as not found).
+ * A downloaded file is named after its title only: the YouTube video it comes from is kept here
+ * (local_files.video_id), so that its link survives a rename.
  */
 
 const PLATFORM = 'local';
 const MAX_NAME_LENGTH = 255;
-// the names given by the downloads: "<title> [<YouTube video id>].<ext>"
-const DOWNLOADED_NAME = /^(.*) \[([A-Za-z0-9_-]{11})\]\.[^.]+$/;
+// the names given by the downloads before: "<title> [<YouTube video id>].<ext>"
+const LEGACY_NAME = /^(.*) \[([A-Za-z0-9_-]{11})\]\.[^.]+$/;
 
 /** full path -> { size, mtimeMs, hash: Promise<string> }: a file is read again only when it changed */
 const hashes = new Map();
@@ -39,12 +41,24 @@ async function hashFile(file) {
     return hash;
 }
 
-function remember(hash, name) {
+function remember(hash, name, videoId = null) {
     db.prepare(`
-        INSERT INTO local_files (hash, name) VALUES (?, ?)
-        ON CONFLICT(hash) DO UPDATE SET name = excluded.name, updated_at = CURRENT_TIMESTAMP
-        WHERE name != excluded.name
-    `).run(hash, name);
+        INSERT INTO local_files (hash, name, video_id) VALUES (?, ?, ?)
+        ON CONFLICT(hash) DO UPDATE
+        SET name = excluded.name, video_id = COALESCE(excluded.video_id, video_id), updated_at = CURRENT_TIMESTAMP
+        WHERE name != excluded.name OR video_id IS NOT COALESCE(excluded.video_id, video_id)
+    `).run(hash, name, videoId);
+}
+
+/** Note the YouTube video a file just downloaded comes from (file: its full path) */
+async function rememberDownload(file, videoId) {
+    remember(await hashFile(file), path.basename(file), videoId);
+}
+
+/** The YouTube video id of this file (full path), when it was downloaded here, else null */
+async function videoIdOf(file) {
+    const hash = await hashFile(file);
+    return db.prepare('SELECT video_id FROM local_files WHERE hash = ?').pluck().get(hash) ?? null;
 }
 
 /**
@@ -60,24 +74,26 @@ async function identify(name) {
     } catch {
         throw downloads.fileNotFound(); // removed in the meantime
     }
-    remember(hash, name);
+    remember(hash, name, legacyName(name)?.videoId); // an old name still tells its video
     return { platform: PLATFORM, id: hash };
 }
 
 /**
  * Where the files of these references are now.
  * @param {string[]} ids - hashes
- * @returns {Promise<Map<string, {name: string|null, found: boolean}>>} name: the last known one when not found
+ * @returns {Promise<Map<string, {name: string|null, found: boolean, videoId: string|null}>>}
+ *   name: the last known one when not found
  */
 async function locate(ids) {
     const located = new Map();
     const wanted = [...new Set(ids)];
     if (!wanted.length) return located;
 
-    const known = new Map(db
-        .prepare('SELECT hash, name FROM local_files WHERE hash IN (SELECT value FROM json_each(?))')
-        .all(JSON.stringify(wanted))
-        .map((row) => [row.hash, row.name]));
+    const rows = db
+        .prepare('SELECT hash, name, video_id FROM local_files WHERE hash IN (SELECT value FROM json_each(?))')
+        .all(JSON.stringify(wanted));
+    const known = new Map(rows.map((row) => [row.hash, row.name]));
+    const videoIds = new Map(rows.map((row) => [row.hash, row.video_id]));
 
     const directory = downloads.downloadDirectory();
     const files = (directory && (await downloads.listFiles(directory))) || [];
@@ -109,20 +125,26 @@ async function locate(ids) {
         else if (files.length) name = (await scan()).get(id) ?? (stillThere ? last : null);
 
         if (name && name !== last) remember(id, name);
-        located.set(id, { name: name ?? last, found: name !== null });
+        located.set(id, { name: name ?? last, found: name !== null, videoId: videoIds.get(id) ?? null });
     }
     return located;
 }
 
 /** What a set shows of a file, found or not */
-function describe(name) {
-    if (!name) return { title: null, fileName: null, externalUrl: null };
-    const downloaded = DOWNLOADED_NAME.exec(name);
+function describe(name, videoId = null) {
+    if (!name) return { title: null, fileName: null, externalUrl: youtubeUrl(videoId) };
+    const legacy = LEGACY_NAME.exec(name);
     return {
-        title: downloaded ? downloaded[1] : name.replace(/\.[^.]+$/, ''),
+        title: legacy ? legacy[1] : name.replace(/\.[^.]+$/, ''),
         fileName: name,
-        externalUrl: downloaded ? youtubeUrl(downloaded[2]) : null
+        externalUrl: youtubeUrl(videoId ?? legacy?.[2])
     };
+}
+
+/** "<title> [<video id>].<ext>" -> { name: "<title>.<ext>", videoId }, or null for another name */
+function legacyName(name) {
+    const legacy = LEGACY_NAME.exec(name);
+    return legacy ? { name: `${legacy[1]}${path.extname(name)}`, videoId: legacy[2] } : null;
 }
 
 /** Link a platform track to its downloaded file (replaces the link it had) */
@@ -156,4 +178,7 @@ function reset() {
     hashes.clear();
 }
 
-module.exports = { PLATFORM, MAX_NAME_LENGTH, identify, locate, describe, link, linksOf, youtubeUrl, reset };
+module.exports = {
+    PLATFORM, MAX_NAME_LENGTH, identify, locate, describe, legacyName, rememberDownload, videoIdOf, link, linksOf,
+    youtubeUrl, reset
+};

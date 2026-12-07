@@ -160,6 +160,17 @@ test('a renamed file is still found, under its new name', async () => {
     expect(db.prepare('SELECT name FROM local_files').pluck().all()).toEqual(['Renamed.m4a']);
 });
 
+test('a file keeps its YouTube link once renamed: the video is noted in the database', async () => {
+    const id = await setWith([file(SONG), file(OTHER)]);
+    fs.renameSync(path.join(directory, SONG), path.join(directory, 'Song.m4a'));
+    db.prepare('UPDATE local_files SET video_id = ? WHERE name = ?').run('zyxwvutsrqp', OTHER);
+    const { tracks } = (await detail(id)).body;
+    expect(tracks[0]).toMatchObject({
+        title: 'Song', fileName: 'Song.m4a', externalUrl: 'https://www.youtube.com/watch?v=abcdefghijk'
+    });
+    expect(tracks[1]).toMatchObject({ externalUrl: 'https://www.youtube.com/watch?v=zyxwvutsrqp' });
+});
+
 test('a file whose tags were edited is still found, by its name', async () => {
     const id = await setWith([file(SONG)]);
     write(SONG, 'song audio with other tags');

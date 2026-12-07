@@ -10,6 +10,7 @@ const path = require('path');
  */
 
 const MAX_PLAYLIST_ITEMS = 200;
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const MAX_LINE = 8 * 1024;
 const MAX_KEPT_LINES = 10;
 const MAX_TITLE = 500;
@@ -50,12 +51,13 @@ function buildArgs({ url, format, playlist, directory }) {
         '--embed-metadata',
         '--embed-thumbnail',
         '--paths', directory,
-        '-o', '%(title).150B [%(id)s].%(ext)s',
+        // the title only: the video id is kept in the database (local_files.video_id)
+        '-o', '%(title).150B.%(ext)s',
         '--progress',
         '--progress-template',
         'download:PF|progress|%(info.id)s|%(progress._percent_str)s|%(info.playlist_index)s|%(info.n_entries)s',
         '--print', 'before_dl:PF|title|%(id)s|%(title)s',
-        '--print', 'after_move:PF|file|%(filepath)s',
+        '--print', 'after_move:PF|file|%(id)s|%(filepath)s',
         '--', url
     ];
 }
@@ -80,7 +82,9 @@ function parseLine(line) {
             itemCount: positiveInteger(fields[3])
         };
     }
-    if (type === 'file' && fields.length >= 1) return { type, filepath: fields.join('|') };
+    if (type === 'file' && fields.length >= 2) {
+        return { type, videoId: VIDEO_ID.test(fields[0]) ? fields[0] : null, filepath: fields.slice(1).join('|') };
+    }
     return null;
 }
 
@@ -112,7 +116,8 @@ function snapshot(directory) {
 
 /**
  * Start yt-dlp.
- * onTitle(title), onProgress({ percent, itemIndex, itemCount }) and onFile(path) follow its output.
+ * onTitle(title), onProgress({ percent, itemIndex, itemCount }) and onFile({ filepath, videoId })
+ * follow its output.
  * It is stopped when, for idleTimeoutMs, it prints nothing and its folder does not change
  * (a conversion prints nothing, however long it is).
  *
@@ -181,7 +186,7 @@ function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onT
         if (event) {
             if (event.type === 'title') onTitle?.(event.title);
             else if (event.type === 'progress') onProgress?.(event);
-            else onFile?.(event.filepath);
+            else onFile?.(event);
             return;
         }
         if (line.startsWith('ERROR:')) {
@@ -238,7 +243,6 @@ function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onT
     return { done, stop, kill };
 }
 
-const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const MAX_SEARCH_OUTPUT = 256 * 1024;
 
 /** One search result line: "PF|result|{json}" (printed by --print with the j conversion) */
