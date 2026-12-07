@@ -31,9 +31,11 @@ test("the tracks of a set are found on YouTube, downloaded and marked", async ({
 
     await expect(panel.getByText("3 downloaded · 0 already there · 0 skipped · 0 failed")).toBeVisible({ timeout: 15000 });
     await expect(panel.getByRole("button", { name: "Download from YouTube" })).toBeVisible();
-    const marks = main.getByRole("link", { name: /^Downloaded: Fake song .*\.m4a\. Open the YouTube video$/ });
+    const marks = main.getByRole("link", { name: /^Downloaded: From YouTube\/Fake song .*\.m4a\. Open the YouTube video$/ });
     await expect(marks).toHaveCount(3);
     await expect(marks.first()).toHaveAttribute("href", /^https:\/\/www\.youtube\.com\/watch\?v=.{11}$/);
+    // in a folder named after the set
+    expect(readdirSync(path.join(folderPath, "From YouTube"))).toHaveLength(3);
 
     // nothing is downloaded twice
     await panel.getByRole("button", { name: "Download from YouTube" }).click();

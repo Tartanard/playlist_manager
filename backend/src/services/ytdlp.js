@@ -57,6 +57,7 @@ function buildArgs({ url, format, playlist, directory }) {
         '--progress-template',
         'download:PF|progress|%(info.id)s|%(progress._percent_str)s|%(info.playlist_index)s|%(info.n_entries)s',
         '--print', 'before_dl:PF|title|%(id)s|%(title)s',
+        ...(playlist ? ['--print', 'before_dl:PF|playlist|%(playlist_title,playlist_id)s'] : []),
         '--print', 'after_move:PF|file|%(id)s|%(filepath)s',
         '--', url
     ];
@@ -71,6 +72,10 @@ function parseLine(line) {
 
     if (type === 'title' && fields.length >= 2) {
         const title = fields.slice(1).join('|').trim(); // a title may contain "|"
+        return title && title !== 'NA' ? { type, title: title.slice(0, MAX_TITLE) } : null;
+    }
+    if (type === 'playlist' && fields.length >= 1) {
+        const title = fields.join('|').trim();
         return title && title !== 'NA' ? { type, title: title.slice(0, MAX_TITLE) } : null;
     }
     if (type === 'progress' && fields.length >= 4) {
@@ -116,8 +121,8 @@ function snapshot(directory) {
 
 /**
  * Start yt-dlp.
- * onTitle(title), onProgress({ percent, itemIndex, itemCount }) and onFile({ filepath, videoId })
- * follow its output.
+ * onTitle(title), onPlaylist(title) (a playlist only), onProgress({ percent, itemIndex, itemCount })
+ * and onFile({ filepath, videoId }) follow its output.
  * It is stopped when, for idleTimeoutMs, it prints nothing and its folder does not change
  * (a conversion prints nothing, however long it is).
  *
@@ -125,7 +130,7 @@ function snapshot(directory) {
  *   done never rejects: { code, signal, spawnError, timedOut, errors, errorCount, log }
  *   stop(): SIGTERM, then SIGKILL after killGraceMs. kill(): SIGKILL at once.
  */
-function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onTitle, onProgress, onFile }) {
+function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onTitle, onPlaylist, onProgress, onFile }) {
     const result = { code: null, signal: null, spawnError: null, timedOut: false, errors: [], errorCount: 0, log: [] };
     const env = { ...process.env };
     for (const name of SECRETS) delete env[name];
@@ -185,6 +190,7 @@ function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onT
         const event = parseLine(line);
         if (event) {
             if (event.type === 'title') onTitle?.(event.title);
+            else if (event.type === 'playlist') onPlaylist?.(event.title);
             else if (event.type === 'progress') onProgress?.(event);
             else onFile?.(event);
             return;

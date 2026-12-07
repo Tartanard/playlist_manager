@@ -9,6 +9,7 @@
  *   other ids    succeeds, with the title "Fake song <id>"
  * A playlist (--yes-playlist and list=) has the videos "playlist001" and "playlist002";
  * a list id containing "fail" adds "failfailfai" between them, "slow" adds "slowslowslo" last.
+ * Its title is "Fake playlist <list id>".
  *
  * A search ("ytsearch<n>:<query>", with --flat-playlist) prints, for a track of 200 s, a live version
  * (200 s), an official video (215 s) and the official audio (201 s, the right one). By query:
@@ -100,6 +101,7 @@ for (let i = 0; i < videos.length; i++) {
 
     const title = id.startsWith('sametitle') ? 'Same title' : `Fake song ${id}`;
     print('title', id, title);
+    if (list) print('playlist', `Fake playlist ${list}`);
     const name = `${title}.${format}`;
 
     if (id === 'slowslowslo') {

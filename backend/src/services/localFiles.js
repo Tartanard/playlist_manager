@@ -14,7 +14,8 @@ const downloads = require('./downloadService');
  */
 
 const PLATFORM = 'local';
-const MAX_NAME_LENGTH = 255;
+// "<folder>/<file>": a folder of 100 characters, a file of 255 bytes at most
+const MAX_NAME_LENGTH = 512;
 // the names given by the downloads before: "<title> [<YouTube video id>].<ext>"
 const LEGACY_NAME = /^(.*) \[([A-Za-z0-9_-]{11})\]\.[^.]+$/;
 
@@ -99,7 +100,9 @@ async function locate(ids) {
     const files = (directory && (await downloads.listFiles(directory))) || [];
     const present = new Set(files.map((f) => f.name));
     for (const file of hashes.keys()) {
-        if (path.dirname(file) === directory && !present.has(path.basename(file))) hashes.delete(file);
+        if (!directory) break;
+        const name = path.relative(directory, file).split(path.sep).join('/');
+        if (!name.startsWith('../') && !present.has(name)) hashes.delete(file);
     }
     const hashOf = (name) => hashFile(path.join(directory, name)).catch(() => null);
 
@@ -133,9 +136,10 @@ async function locate(ids) {
 /** What a set shows of a file, found or not */
 function describe(name, videoId = null) {
     if (!name) return { title: null, fileName: null, externalUrl: youtubeUrl(videoId) };
-    const legacy = LEGACY_NAME.exec(name);
+    const file = path.posix.basename(name); // without its folder
+    const legacy = LEGACY_NAME.exec(file);
     return {
-        title: legacy ? legacy[1] : name.replace(/\.[^.]+$/, ''),
+        title: legacy ? legacy[1] : file.replace(/\.[^.]+$/, ''),
         fileName: name,
         externalUrl: youtubeUrl(videoId ?? legacy?.[2])
     };
@@ -143,8 +147,11 @@ function describe(name, videoId = null) {
 
 /** "<title> [<video id>].<ext>" -> { name: "<title>.<ext>", videoId }, or null for another name */
 function legacyName(name) {
-    const legacy = LEGACY_NAME.exec(name);
-    return legacy ? { name: `${legacy[1]}${path.extname(name)}`, videoId: legacy[2] } : null;
+    const legacy = LEGACY_NAME.exec(path.posix.basename(name));
+    if (!legacy) return null;
+    const folder = path.posix.dirname(name);
+    const file = `${legacy[1]}${path.extname(name)}`;
+    return { name: folder === '.' ? file : `${folder}/${file}`, videoId: legacy[2] };
 }
 
 /** Link a platform track to its downloaded file (replaces the link it had) */

@@ -9,8 +9,30 @@ import type { DownloadedFile } from "@/types/download";
 const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
 const source = (name: string) => `/api/downloads/file?name=${encodeURIComponent(name)}`;
 
+/** "<folder>/<file>" (a playlist or a set) or "<file>" (at the root) */
+const folderOf = (name: string) => (name.includes("/") ? name.slice(0, name.indexOf("/")) : null);
+const fileOf = (name: string) => name.slice(name.indexOf("/") + 1);
+
+interface Group {
+  folder: string | null;
+  files: DownloadedFile[];
+}
+
+/** The files by folder, the folder with the most recent file first (the files come most recent first) */
+function byFolder(files: DownloadedFile[]): Group[] {
+  const groups = new Map<string | null, Group>();
+  for (const file of files) {
+    const folder = folderOf(file.name);
+    const group = groups.get(folder) ?? { folder, files: [] };
+    group.files.push(file);
+    groups.set(folder, group);
+  }
+  return [...groups.values()];
+}
+
 /**
- * The audio files of the download folder: they stay listed after the server restarts.
+ * The audio files of the download folder, grouped by folder (a playlist or a set is downloaded
+ * into a folder named after it): they stay listed after the server restarts.
  * One player for all of them, so that only one sound plays at a time. Selected files can be
  * added to a set.
  */
@@ -25,11 +47,13 @@ export function DownloadedFiles({ files }: { files: DownloadedFile[] | null }) {
   const chosen = (files ?? []).filter((f) => selected.has(f.name)).map((f) => f.name);
   const all = files !== null && files.length > 0 && chosen.length === files.length;
 
-  function select(name: string, on: boolean) {
+  function select(names: string[], on: boolean) {
     setSelected((current) => {
       const next = new Set(current);
-      if (on) next.add(name);
-      else next.delete(name);
+      for (const name of names) {
+        if (on) next.add(name);
+        else next.delete(name);
+      }
       return next;
     });
   }
@@ -105,26 +129,50 @@ export function DownloadedFiles({ files }: { files: DownloadedFile[] | null }) {
       )}
       {files && files.length > 0 && (
         <ul aria-labelledby="folder" className={`${panel} flex flex-col gap-3 text-sm`}>
-          {files.map((file) => {
-            const action = playing && current === file.name ? "Pause" : "Play";
+          {byFolder(files).map((group) => {
+            const rows = group.files.map((file) => {
+              const action = playing && current === file.name ? "Pause" : "Play";
+              return (
+                <li key={file.name} className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={selected.has(file.name)}
+                    onChange={(e) => select([file.name], e.target.checked)}
+                    aria-label={`Select ${file.name}`}
+                    className="shrink-0"
+                  />
+                  <Button size="sm" variant="outline" className="w-16 shrink-0" onClick={() => toggle(file.name)} aria-label={`${action} ${file.name}`}>
+                    {action}
+                  </Button>
+                  <div className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-4">
+                    <span className={`min-w-0 wrap-anywhere ${current === file.name ? "font-medium" : ""}`}>{fileOf(file.name)}</span>
+                    <span className="text-muted tabular-nums">
+                      {megabytes(file.size)} · {new Date(file.modifiedAt).toLocaleDateString("en-GB")}
+                    </span>
+                  </div>
+                </li>
+              );
+            });
+            if (group.folder === null) return rows;
+
+            const names = group.files.map((f) => f.name);
             return (
-              <li key={file.name} className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={selected.has(file.name)}
-                  onChange={(e) => select(file.name, e.target.checked)}
-                  aria-label={`Select ${file.name}`}
-                  className="shrink-0"
-                />
-                <Button size="sm" variant="outline" className="w-16 shrink-0" onClick={() => toggle(file.name)} aria-label={`${action} ${file.name}`}>
-                  {action}
-                </Button>
-                <div className="flex min-w-0 flex-1 flex-wrap justify-between gap-x-4">
-                  <span className={`min-w-0 wrap-anywhere ${current === file.name ? "font-medium" : ""}`}>{file.name}</span>
-                  <span className="text-muted tabular-nums">
-                    {megabytes(file.size)} · {new Date(file.modifiedAt).toLocaleDateString("en-GB")}
+              <li key={`folder:${group.folder}`} className="flex flex-col gap-3">
+                <label className="flex items-center gap-3 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={names.every((name) => selected.has(name))}
+                    onChange={(e) => select(names, e.target.checked)}
+                    aria-label={`Select the folder ${group.folder}`}
+                    className="shrink-0"
+                  />
+                  <span className="min-w-0 wrap-anywhere">
+                    {group.folder}/ <span className="font-normal text-muted">({names.length})</span>
                   </span>
-                </div>
+                </label>
+                <ul aria-label={`Folder ${group.folder}`} className="flex flex-col gap-3 border-l border-line pl-4">
+                  {rows}
+                </ul>
               </li>
             );
           })}

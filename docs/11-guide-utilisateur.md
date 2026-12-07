@@ -37,7 +37,8 @@ Fichiers téléchargés : sur « Downloads », cocher des fichiers de « Files i
 mène à la vidéo YouTube d'origine. Un fichier renommé est retrouvé. Un fichier supprimé ou déplacé hors du
 dossier reste dans le set, marqué « Not found » : le remettre dans le dossier, ou le retirer du set.
 
-Télécharger tout un set : sur la page du set, « Download from YouTube » (m4a ou mp3). Chaque morceau Spotify
+Télécharger tout un set : sur la page du set, « Download from YouTube » (m4a ou mp3), dans un dossier au nom du
+set. Chaque morceau Spotify
 ou SoundCloud est cherché sur YouTube ; la vidéo retenue a la même durée (à quelques secondes près) et le même
 titre, et n'est pas une autre version (live, cover, remix…) sauf si le morceau en est une. Un morceau à la fois ;
 « Cancel » arrête. Un morceau téléchargé est marqué « Downloaded » (lien vers la vidéo) ; « File gone » si le
@@ -53,10 +54,13 @@ Pour ses propres vidéos YouTube ou des contenus sous licence libre.
 3. Pour toute une playlist à partir d'un lien de vidéo, cocher « Download the whole playlist »
    (un lien de playlist prend toujours toute la playlist)
 
-Les fichiers arrivent dans le dossier affiché sur la page. Un fichier déjà présent n'est jamais écrasé. « Cancel »
+Les fichiers arrivent dans le dossier affiché sur la page, nommés d'après le titre de la vidéo ; une playlist va
+dans un dossier à son nom. Un fichier déjà présent n'est jamais écrasé : la même vidéo n'est pas téléchargée deux
+fois, une autre vidéo du même titre devient « titre (2) ». « Cancel »
 arrête un téléchargement ; « Remove » retire la ligne sans supprimer les fichiers. La liste « Your downloads »
 est vidée au redémarrage du serveur, mais « Files in the folder » affiche toujours les fichiers m4a et mp3
-du dossier (sans les sous-dossiers). Les vidéos privées ne sont pas accessibles.
+du dossier et de ses dossiers (un niveau, regroupés par dossier ; une case coche tout un dossier). Les vidéos
+privées ne sont pas accessibles.
 
 « Play » écoute un fichier de la liste ; le lecteur permet de mettre en pause, d'avancer et de régler le volume.
 Un seul son joue à la fois, et la lecture s'arrête quand on quitte la page.

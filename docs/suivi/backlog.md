@@ -30,7 +30,7 @@
 - [ ] Les dossiers `.incomplete/<id>` restent après un arrêt brutal ; `SIGUSR2` (nodemon) n'est pas géré
 - [ ] Après annulation d'une playlist, un fichier terminé pourrait manquer jusqu'au rechargement (bien moins
   probable depuis qu'il n'y a plus de copie)
-- [ ] La carte d'une playlist prend le titre de la dernière vidéo
+- [x] La carte d'une playlist prend le titre de la dernière vidéo (elle prend celui de la playlist depuis le 2026-12-07)
 - [ ] Champ du lien limité à 500 caractères (le backend en accepte 2048)
 - [ ] Barre latérale : nom et nombre de morceaux d'un set périmés après modification
 - [ ] Barre latérale sur téléphone : le menu se rouvre au retour sur la page
@@ -52,6 +52,10 @@
   `backend/scripts/rename-downloads.js` (4 fichiers)
 - [ ] Un fichier dont les tags ont été modifiés n'est plus reconnu : le retélécharger donne `<titre> (2)`
 - [x] Rangement des docs : `MIGRATION_to_RASPBERRY.md` devient `docs/14-migration-raspberry.md`, index à jour
+- [x] Une playlist YouTube va dans un dossier à son nom, les morceaux d'un set dans un dossier au nom du set ;
+  un fichier est désigné par « dossier/fichier » (un niveau), la liste « Files in the folder » est groupée par dossier
+- [ ] Un morceau déjà téléchargé ailleurs (racine, autre set) n'est pas recopié dans le dossier du set
+- [ ] Essai réel d'une playlist et d'un set avec le vrai yt-dlp (titre de playlist : `%(playlist_title,playlist_id)s`)
 
 ## Docs (relevé du rangement du 2026-12-07)
 - [ ] Sections YouTube API / OAuth Google périmées : 01 (objectifs), 02 (schéma), 04 §2, 05 (OAuth, `GOOGLE_*`),

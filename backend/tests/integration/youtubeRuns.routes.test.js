@@ -119,9 +119,9 @@ test('finds each track on YouTube, downloads it and links the file to the track'
     expect(first).toMatchObject({
         platform: 'spotify', id: 'a', status: 'done',
         video: { title: 'Band Song one (Official Audio)', url: expect.stringMatching(/^https:\/\/www\.youtube\.com\/watch\?v=/) },
-        fileName: expect.stringMatching(/^Fake song [^[]*\.m4a$/)
+        fileName: expect.stringMatching(/^Party\/Fake song [^[]*\.m4a$/)
     });
-    expect(fs.readdirSync(directory)).toContain(first.fileName);
+    expect(fs.existsSync(path.join(directory, first.fileName))).toBe(true); // in the folder of the set
 
     // the set shows it; the track stays a Spotify track
     const { tracks } = await detail(id);

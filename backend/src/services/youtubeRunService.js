@@ -152,7 +152,9 @@ function end(record, status, error = null) {
 function download(record, item) {
     return new Promise((resolve, reject) => {
         try {
-            const job = downloads.create(record.userId, { url: item.video.url, format: record.run.format }, resolve);
+            // into a folder named after the set
+            const job = downloads.create(record.userId, { url: item.video.url, format: record.run.format }, resolve,
+                { folder: record.run.setName });
             item.jobId = job.id;
             record.current = { jobId: job.id };
         } catch (error) {

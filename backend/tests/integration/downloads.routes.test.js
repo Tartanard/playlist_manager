@@ -45,7 +45,13 @@ const download = async (body, userId = 1) => finished((await start(body, userId)
 let root;
 let directory;
 const defaults = { ...downloads.settings };
-const files = () => fs.readdirSync(directory).sort();
+// the audio files, at the root and one folder down ("<folder>/<file>"), without the staging folder
+const files = () => fs.readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => !entry.name.startsWith('.'))
+    .flatMap((entry) => (entry.isDirectory()
+        ? fs.readdirSync(path.join(directory, entry.name)).map((name) => `${entry.name}/${name}`)
+        : [entry.name]))
+    .sort();
 const staging = (id) => path.join(directory, '.incomplete', id);
 
 // alive means running: a killed child waiting to be reaped is a zombie
@@ -193,8 +199,19 @@ describe('listening to a file', () => {
         expect(beyond.headers['content-range']).toBe('bytes */10');
     });
 
-    test('serves nothing but the audio files at the root of the folder', async () => {
+    test('serves an audio file one folder down (a playlist or a set)', async () => {
+        fs.mkdirSync(path.join(directory, 'My set'));
+        fs.writeFileSync(path.join(directory, 'My set', NAME), 'in a folder');
+        expect((await listen(`My set/${NAME}`).expect(200)).body).toBe('in a folder');
+    });
+
+    test('serves nothing but the audio files of the folder and of its folders', async () => {
         fs.writeFileSync(path.join(root, 'outside.mp3'), 'secret');
+        fs.mkdirSync(path.join(root, 'elsewhere'));
+        fs.writeFileSync(path.join(root, 'elsewhere', 'song.mp3'), 'secret');
+        fs.symlinkSync(path.join(root, 'elsewhere'), path.join(directory, 'linked'));
+        fs.mkdirSync(path.join(directory, 'set', 'deeper'), { recursive: true });
+        fs.writeFileSync(path.join(directory, 'set', 'deeper', 'song.mp3'), 'secret');
         fs.writeFileSync(path.join(directory, 'notes.txt'), 'secret');
         fs.mkdirSync(path.join(directory, '.incomplete'));
         fs.writeFileSync(path.join(directory, '.incomplete', 'partial.mp3'), 'secret');
@@ -202,7 +219,8 @@ describe('listening to a file', () => {
         fs.symlinkSync(path.join(root, 'outside.mp3'), path.join(directory, 'link.mp3'));
 
         for (const name of ['../outside.mp3', path.join(root, 'outside.mp3'), '..', 'notes.txt',
-            '.incomplete/partial.mp3', 'folder.mp3', 'link.mp3', 'missing.mp3', 'a\0.mp3', '', [NAME, NAME]]) {
+            '.incomplete/partial.mp3', 'folder.mp3', 'link.mp3', 'missing.mp3', 'a\0.mp3', '', [NAME, NAME],
+            'linked/song.mp3', 'set/deeper/song.mp3', 'set/../outside.mp3', 'set\\..\\x.mp3', '/song.mp3', 'set//song.mp3']) {
             const res = await listen(name);
             expect([name, res.status]).toEqual([name, 404]);
             expect(res.body).toContain('file_not_found');
@@ -420,18 +438,47 @@ describe('downloading', () => {
         expect(job).toMatchObject({ status: 'error', error: 'The download folder cannot be written to' });
     });
 
-    test('downloads a whole playlist', async () => {
+    test('downloads a whole playlist into a folder named after it', async () => {
         const job = await download({ url: 'https://www.youtube.com/playlist?list=PLgood' });
-        expect(job).toMatchObject({ status: 'done', playlist: true, itemIndex: 2, itemCount: 2, error: null, progress: 100 });
-        expect(job.files).toHaveLength(2);
-        expect(files()).toEqual([...job.files].sort());
+        expect(job).toMatchObject({
+            status: 'done', playlist: true, itemIndex: 2, itemCount: 2, error: null, progress: 100,
+            title: 'Fake playlist PLgood'
+        });
+        expect(job.files).toEqual([
+            'Fake playlist PLgood/Fake song playlist001.m4a', 'Fake playlist PLgood/Fake song playlist002.m4a'
+        ]);
+        expect(files()).toEqual(job.files);
+        expect((await get()).body.files.map((f) => f.name).sort()).toEqual(job.files);
+
+        // again: the same folder, the files already there are kept
+        const again = await download({ url: 'https://www.youtube.com/playlist?list=PLgood' });
+        expect(again.files).toEqual(job.files);
+        expect(files()).toEqual(job.files);
+    });
+
+    test('never writes through a link named like the playlist folder', async () => {
+        fs.mkdirSync(directory);
+        fs.mkdirSync(path.join(root, 'elsewhere'));
+        fs.symlinkSync(path.join(root, 'elsewhere'), path.join(directory, 'Fake playlist PLgood'));
+        const job = await download({ url: 'https://www.youtube.com/playlist?list=PLgood' });
+        expect(job).toMatchObject({ status: 'error', files: [] });
+        expect(fs.readdirSync(path.join(root, 'elsewhere'))).toEqual([]);
+    });
+
+    test('makes folder names that are safe on every system', () => {
+        expect(downloads.folderName('AC/DC: Live?')).toBe('AC⧸DC： Live？');
+        expect(downloads.folderName('  ..hidden  ')).toBe('hidden');
+        expect(downloads.folderName('My set. ')).toBe('My set');
+        expect(downloads.folderName('a\u0001b')).toBe('ab');
+        expect(downloads.folderName('x'.repeat(150))).toHaveLength(100);
+        for (const empty of ['', '...', 'CON', 'nul.txt', null]) expect(downloads.folderName(empty)).toBeNull();
     });
 
     test('keeps what succeeded when some videos of a playlist fail', async () => {
         const job = await download({ url: 'https://www.youtube.com/playlist?list=PLfail' });
         expect(job).toMatchObject({ status: 'done', error: '1 video could not be downloaded', itemCount: 3 });
         expect(job.files).toEqual([
-            'Fake song playlist001.m4a', 'Fake song playlist002.m4a'
+            'Fake playlist PLfail/Fake song playlist001.m4a', 'Fake playlist PLfail/Fake song playlist002.m4a'
         ]);
         expect(files()).toEqual(job.files);
     });

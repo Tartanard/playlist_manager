@@ -108,14 +108,22 @@ test('the same content is a duplicate, whatever its name', async () => {
 
 test.each([
     ['a path', '../secret.m4a'],
-    ['a sub-folder', 'sub/song.m4a'],
+    ['a file two folders down', 'sub/deeper/song.m4a'],
+    ['a file of the staging folder', '.incomplete/song.m4a'],
+    ['a file through a folder link', 'linked/song.m4a'],
+    ['a folder', 'sub'],
     ['an absolute path', '/etc/passwd'],
     ['a file that is not audio', 'notes.txt'],
     ['a missing file', 'missing.m4a'],
     ['a hidden staging folder', '.incomplete']
 ])('only audio files of the folder can be added: not %s', async (_, name) => {
-    fs.mkdirSync(path.join(directory, 'sub'));
-    write('sub/song.m4a', 'nested');
+    fs.mkdirSync(path.join(directory, 'sub/deeper'), { recursive: true });
+    write('sub/deeper/song.m4a', 'nested');
+    fs.mkdirSync(path.join(directory, '.incomplete'));
+    write('.incomplete/song.m4a', 'partial');
+    fs.mkdirSync(path.join(root, 'elsewhere'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'elsewhere/song.m4a'), 'outside');
+    fs.symlinkSync(path.join(root, 'elsewhere'), path.join(directory, 'linked'));
     write('notes.txt', 'text');
     fs.writeFileSync(path.join(root, 'secret.m4a'), 'secret');
     const id = await setWith([]);
@@ -124,6 +132,19 @@ test.each([
     expect(res.body.code).toBe('file_not_found');
     expect(res.body.error).not.toContain(directory);
     expect((await detail(id)).body.tracks).toEqual([]);
+});
+
+test('a file of a folder (playlist or set) is added by its path, and shown by its title', async () => {
+    fs.mkdirSync(path.join(directory, 'My set'));
+    write('My set/Track.m4a', 'track in a folder');
+    const id = await setWith([file('My set/Track.m4a')]);
+    expect((await detail(id)).body.tracks[0]).toMatchObject({
+        id: sha('track in a folder'), title: 'Track', fileName: 'My set/Track.m4a', available: true
+    });
+
+    // moved to the root: still found
+    fs.renameSync(path.join(directory, 'My set/Track.m4a'), path.join(directory, 'Track.m4a'));
+    expect((await detail(id)).body.tracks[0]).toMatchObject({ fileName: 'Track.m4a', available: true });
 });
 
 test('a symbolic link is not added, even to an audio file of the folder', async () => {
@@ -135,7 +156,7 @@ test('a symbolic link is not added, even to an audio file of the folder', async 
 test.each([
     [{ platform: 'local' }],
     [{ platform: 'local', file: '' }],
-    [{ platform: 'local', file: 'x'.repeat(256) }],
+    [{ platform: 'local', file: 'x'.repeat(513) }],
     [{ platform: 'local', file: 42 }]
 ])('refuses a malformed file reference: %j', async (ref) => {
     expect((await create({ name: 'Set', tracks: [ref] }).expect(400)).body.code).toBe('invalid_body');

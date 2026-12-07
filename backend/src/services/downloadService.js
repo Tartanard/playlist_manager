@@ -14,6 +14,8 @@ const logger = require('../utils/logger');
  * and delete a file with the same name it finds next to it. Only finished audio files are then
  * moved into DOWNLOAD_DIR, and an existing file is never overwritten (its tags may have been edited).
  * A file is named after the video title only; its video id is kept in the database (localFiles).
+ * A playlist goes into a folder named after it, and so do the tracks of a set: the files are at the
+ * root of DOWNLOAD_DIR or one folder down, and a file is named by its path from there, "<folder>/<file>".
  */
 
 class DownloadError extends Error {
@@ -59,22 +61,77 @@ const view = ({ job }) => ({ ...job, files: [...job.files] });
 const isAudio = (name) => FORMATS.includes(path.extname(name).slice(1).toLowerCase());
 const fileNotFound = () => new DownloadError('File not found', 404, 'file_not_found');
 
+// what --windows-filenames of yt-dlp puts in place of these characters, for the files
+const LOOKALIKES = { '"': '＂', '*': '＊', ':': '：', '<': '＜', '>': '＞', '?': '？', '|': '｜', '/': '⧸', '\\': '⧹' };
+const MAX_FOLDER_LENGTH = 100;
+
 /**
- * An audio file at the root of the download folder, the only files that can be listened to:
- * no path, no link to somewhere else.
+ * The folder of a playlist or a set, from its name: one level, never hidden (".incomplete"),
+ * valid on Windows too. null when nothing is left.
+ */
+function folderName(text) {
+    const name = Array.from(String(text ?? '')
+        .replace(/[\u0000-\u001f\u007f]/g, '')
+        .replace(/["*:<>?|/\\]/g, (c) => LOOKALIKES[c])
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^\.+/, ''))
+        .slice(0, MAX_FOLDER_LENGTH)
+        .join('')
+        .replace(/[. ]+$/, '');
+    if (!name || /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(name)) return null;
+    return name;
+}
+
+/** A folder of the download folder that holds files: neither hidden nor a link */
+const isFolder = (entry) => entry.isDirectory() && !entry.name.startsWith('.');
+
+/** "<file>" or "<folder>/<file>" -> its parts, or null for any other path */
+function nameParts(name) {
+    if (typeof name !== 'string' || name.includes('\0') || name.includes('\\')) return null;
+    const parts = name.split('/');
+    if (parts.length > 2 || parts.some((part) => !part || part === '.' || part === '..')) return null;
+    if (parts.length === 2 && parts[0].startsWith('.')) return null; // .incomplete
+    return isAudio(parts[parts.length - 1]) ? parts : null;
+}
+
+/**
+ * An audio file at the root of the download folder or in one of its folders, the only files that
+ * can be listened to: no other path, no link to somewhere else.
+ * @param {string} name - "<file>" or "<folder>/<file>"
  * @returns {Promise<{directory: string, name: string}>}
  */
 async function findFile(name) {
     const directory = downloadDirectory();
-    if (directory && typeof name === 'string' && name === path.basename(name) && !name.includes('\0') && isAudio(name)) {
-        const stats = await fs.promises.lstat(path.join(directory, name)).catch(() => null);
+    const parts = nameParts(name);
+    if (directory && parts) {
+        const folder = parts.length === 2 ? await fs.promises.lstat(path.join(directory, parts[0])).catch(() => null) : null;
+        const stats = parts.length === 1 || folder?.isDirectory()
+            ? await fs.promises.lstat(path.join(directory, ...parts)).catch(() => null)
+            : null;
         if (stats?.isFile()) return { directory, name };
     }
     throw fileNotFound();
 }
 
+/** Audio files of one folder, with their name from the download folder */
+async function audioFiles(directory, folder) {
+    const entries = await fs.promises.readdir(folder ? path.join(directory, folder) : directory, { withFileTypes: true });
+    return Promise.all(entries.map(async (entry) => {
+        if (!entry.isFile() || !isAudio(entry.name)) return null;
+        const name = folder ? `${folder}/${entry.name}` : entry.name;
+        try {
+            const { size, mtime } = await fs.promises.stat(path.join(directory, name));
+            return { name, size, modifiedAt: mtime.toISOString() };
+        } catch {
+            return null; // removed in the meantime
+        }
+    }));
+}
+
 /**
- * Audio files at the root of the download folder, most recently modified first.
+ * Audio files at the root of the download folder and in its folders (one level), most recently
+ * modified first. name: "<file>" or "<folder>/<file>".
  * @returns {Promise<Array<{name: string, size: number, modifiedAt: string}>|null>} null: unreadable folder
  */
 async function listFiles(directory) {
@@ -87,17 +144,11 @@ async function listFiles(directory) {
         return null;
     }
 
-    const files = await Promise.all(entries.map(async (entry) => {
-        const file = path.join(directory, entry.name);
-        if (!entry.isFile() || !isAudio(entry.name)) return null;
-        try {
-            const { size, mtime } = await fs.promises.stat(file);
-            return { name: entry.name, size, modifiedAt: mtime.toISOString() };
-        } catch {
-            return null; // removed in the meantime
-        }
-    }));
-    return files.filter(Boolean).sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
+    const lists = await Promise.all([
+        audioFiles(directory, null).catch(() => []),
+        ...entries.filter(isFolder).map((entry) => audioFiles(directory, entry.name).catch(() => [])) // removed meanwhile
+    ]);
+    return lists.flat().filter(Boolean).sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt));
 }
 
 async function list(userId) {
@@ -129,8 +180,10 @@ function readRequest(body) {
 /**
  * Queue a download.
  * @param {Function} [onFinish] - called once with the job when it ends (done, error or cancelled)
+ * @param {{folder?: string}} [options] - folder: save into a folder of this name (a set); else a
+ *   playlist goes into a folder named after it, and a video at the root
  */
-function create(userId, body, onFinish) {
+function create(userId, body, onFinish, { folder } = {}) {
     const directory = downloadDirectory();
     if (!directory) {
         throw new DownloadError('Downloads are not configured (DOWNLOAD_DIR)', 503, 'downloads_not_configured');
@@ -145,6 +198,7 @@ function create(userId, body, onFinish) {
     const record = {
         userId,
         directory,
+        folder: folder === undefined ? null : (folderName(folder) ?? 'Untitled'),
         process: null,
         onFinish,
         job: {
@@ -260,10 +314,25 @@ async function sameVideo(file, videoId) {
     return (await localFiles().videoIdOf(file).catch(() => null)) === videoId;
 }
 
+/** The folder of a job's files, created if needed: null for the root of the download folder */
+async function folderOf(record) {
+    if (!record.folder && record.job.playlist) {
+        record.folder = folderName(record.playlistTitle) ?? 'YouTube playlist';
+    }
+    if (!record.folder) return null;
+    const folder = path.join(record.directory, record.folder);
+    await fs.promises.mkdir(folder).catch((error) => {
+        if (error.code !== 'EEXIST') throw error;
+    });
+    // a link would write somewhere else
+    if (!(await fs.promises.lstat(folder)).isDirectory()) throw new Error(`Not a folder: ${record.folder}`);
+    return record.folder;
+}
+
 /**
- * Move a file reported by yt-dlp into the download folder, named after its title only.
- * The same video downloaded again keeps the file already there; another video with the same
- * title gets "<title> (2)". The video id is noted in the database (link to YouTube).
+ * Move a file reported by yt-dlp into the download folder (or the job's folder), named after its
+ * title only. The same video downloaded again keeps the file already there; another video with
+ * the same title gets "<title> (2)". The video id is noted in the database (link to YouTube).
  */
 async function save(record, staging, { filepath: reported, videoId }) {
     const source = path.resolve(staging, reported);
@@ -273,10 +342,12 @@ async function save(record, staging, { filepath: reported, videoId }) {
         throw new Error(`Unexpected file reported by yt-dlp: ${reported}`);
     }
 
+    const folder = await folderOf(record);
     const extension = path.extname(source);
     const title = path.basename(source, extension);
     for (let n = 1; n <= MAX_SAME_NAME; n++) {
-        const name = n === 1 ? `${title}${extension}` : `${title} (${n})${extension}`;
+        const file = n === 1 ? `${title}${extension}` : `${title} (${n})${extension}`;
+        const name = folder ? `${folder}/${file}` : file;
         const destination = path.join(record.directory, name);
         let kept = await moveWithoutOverwrite(source, destination);
         if (kept) {
@@ -373,6 +444,11 @@ async function runJob(record, staging) {
             idleTimeoutMs: settings.idleTimeoutMs,
             killGraceMs: settings.killGraceMs,
             onTitle: (title) => {
+                if (!record.playlistTitle) job.title = title;
+            },
+            // a playlist is shown, and saved, under its own title
+            onPlaylist: (title) => {
+                record.playlistTitle = title;
                 job.title = title;
             },
             onProgress: (progress) => applyProgress(job, progress),
@@ -489,6 +565,7 @@ module.exports = {
     shutdown,
     reset,
     moveWithoutOverwrite,
+    folderName,
     settings,
     MAX_UNFINISHED,
     MAX_FINISHED

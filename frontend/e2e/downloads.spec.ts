@@ -6,6 +6,8 @@ import { expect, test } from "./fixtures";
 
 // yt-dlp is a fake (backend/tests/helpers/fake-ytdlp.js): "failfailfai" fails, "slowslowslo" hangs
 const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+// the DOWNLOAD_DIR of playwright.config.ts
+const folderPath = path.join(tmpdir(), "playlist-finder-e2e-downloads");
 
 const job = (page: Page, id: string) =>
   page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: new RegExp(id) }) });
@@ -44,7 +46,7 @@ test("a successful download shows its file, and can be removed from the list", a
   await expect(done.getByRole("list", { name: "Files" }).getByRole("listitem")).toContainText(/\.m4a$/);
 
   const folder = page.getByRole("list", { name: "Files in the folder" });
-  const saved = folder.getByText("Fake song abcdefghijk [abcdefghijk].m4a");
+  const saved = folder.getByText("Fake song abcdefghijk.m4a", { exact: true });
   await expect(saved).toBeVisible();
 
   await done.getByRole("button", { name: /^Remove/ }).click();
@@ -66,8 +68,30 @@ test("a playlist link says that the whole playlist is downloaded", async ({ page
   await expect(whole).toBeEnabled();
 });
 
-// the DOWNLOAD_DIR of playwright.config.ts
-const folderPath = path.join(tmpdir(), "playlist-finder-e2e-downloads");
+test("a playlist is downloaded into a folder named after it, which can be selected at once", async ({ page }) => {
+  const name = "Fake playlist PLfolderabc";
+  const folder = path.join(folderPath, name);
+  rmSync(folder, { recursive: true, force: true });
+  try {
+    await page.goto("/downloads");
+    await download(page, "https://www.youtube.com/playlist?list=PLfolderabc");
+    // the card has the title of the playlist
+    await expect(job(page, name).getByText("Done", { exact: true })).toBeVisible();
+
+    const files = page.getByRole("list", { name: `Folder ${name}` });
+    await expect(files.getByRole("listitem")).toHaveCount(2);
+    await expect(files.getByText("Fake song playlist001.m4a", { exact: true })).toBeVisible();
+    await page.getByRole("checkbox", { name: `Select the folder ${name}` }).check();
+    await expect(page.getByRole("checkbox", { name: `Select ${name}/Fake song playlist002.m4a` })).toBeChecked();
+    await expect(page.getByRole("button", { name: "Add to a set (2)" })).toBeEnabled();
+
+    const audio = await page.request.get(`/api/downloads/file?name=${encodeURIComponent(`${name}/Fake song playlist001.m4a`)}`);
+    expect(audio.status()).toBe(200);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 
 /** Ten seconds of a real sound (WAV, which Chromium reads whatever the extension says). */
 function tone() {

@@ -27,10 +27,10 @@ components:
     LocalFile:
       type: object
       required: [platform, file]
-      description: "Ajout d'un fichier audio à la racine du dossier de téléchargement, par son nom"
+      description: "Ajout d'un fichier audio du dossier de téléchargement, par son nom : « fichier » à la racine ou « dossier/fichier » (un niveau)"
       properties:
         platform: { type: string, enum: [local] }
-        file: { type: string, maxLength: 255 }
+        file: { type: string, maxLength: 512 }
     NewTracks:
       type: array
       items: { oneOf: [{ $ref: "#/components/schemas/Ref" }, { $ref: "#/components/schemas/LocalFile" }] }
@@ -247,7 +247,7 @@ paths:
         "503": { description: downloads_not_configured }
   /api/downloads/file:
     get:
-      summary: "Audio d'un fichier m4a ou mp3 à la racine du dossier (en-tête Range accepté)"
+      summary: "Audio d'un fichier m4a ou mp3 du dossier, « fichier » ou « dossier/fichier » (en-tête Range accepté)"
       parameters:
         - { name: name, in: query, required: true, schema: { type: string } }
       responses:

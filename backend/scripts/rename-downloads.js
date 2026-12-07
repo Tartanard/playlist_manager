@@ -33,9 +33,9 @@ async function main() {
         if (!legacy) continue;
 
         const extension = path.extname(legacy.name);
-        const title = path.basename(legacy.name, extension);
+        const stem = legacy.name.slice(0, -extension.length);
         let target = legacy.name;
-        for (let n = 2; taken.has(target); n++) target = `${title} (${n})${extension}`;
+        for (let n = 2; taken.has(target); n++) target = `${stem} (${n})${extension}`;
         taken.add(target);
         count++;
         console.log(`${name}\n  -> ${target}`);
