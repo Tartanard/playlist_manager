@@ -114,8 +114,10 @@ async function start(userId, setId, body = {}) {
             jobId: null
         };
     });
+    let finished;
     const record = {
         userId,
+        finished: new Promise((resolve) => { finished = resolve; }), // resolved by end()
         cancelled: false,
         current: null, // { search } or { jobId }
         run: {
@@ -129,6 +131,7 @@ async function start(userId, setId, body = {}) {
             finishedAt: null
         }
     };
+    record.resolveFinished = finished;
     keep(userId, record);
     logger.info('[YouTube] Run started', { userId, setId: playlist.id, tracks: items.length });
 
@@ -145,6 +148,7 @@ function end(record, status, error = null) {
     record.run.error = error;
     record.run.finishedAt = new Date().toISOString();
     record.current = null;
+    record.resolveFinished();
     logger.info('[YouTube] Run finished', { setId: record.run.setId, status, error });
 }
 
@@ -241,6 +245,20 @@ async function processItem(record, item) {
     return null;
 }
 
+/** Resolves when the user has no run going (any set) */
+async function whenIdle(userId) {
+    for (;;) {
+        const record = [...(runsByUser.get(userId)?.values() ?? [])].find(isRunning);
+        if (!record) return;
+        await record.finished;
+    }
+}
+
+/** Resolves when the last run of the set is over (at once when there is none) */
+async function whenDone(userId, setId) {
+    await runsByUser.get(userId)?.get(String(setId))?.finished;
+}
+
 /** Stop the running run of the set; the track being downloaded is cancelled, its file is not removed */
 function cancel(userId, setId) {
     const record = runsByUser.get(userId)?.get(String(setId));
@@ -281,4 +299,4 @@ function reset() {
     stopping = false;
 }
 
-module.exports = { start, get, cancel, shutdown, reset, settings, YoutubeRunError };
+module.exports = { start, get, cancel, whenIdle, whenDone, shutdown, reset, settings, YoutubeRunError };

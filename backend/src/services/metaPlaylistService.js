@@ -276,6 +276,7 @@ function moveTrack(userId, playlistId, body) {
 }
 
 module.exports = {
-    list: model.list, create, addTracks, addSources, setFollow, removeSource, detail, update, remove, removeTrack, moveTrack,
+    list: model.list, get, create, addTracks, addSources, setFollow, removeSource, detail, update, remove, removeTrack,
+    moveTrack,
     MetaPlaylistError
 };

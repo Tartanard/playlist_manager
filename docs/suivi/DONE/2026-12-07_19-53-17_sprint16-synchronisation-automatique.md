@@ -11,8 +11,9 @@ leurs nouveaux morceaux y arrivent sans clic. Plan d'origine : `docs/14-migratio
   (même règle qu'à l'ajout d'une playlist, Sprint 8 bis).
 - **Morceau retiré d'une source** : gardé dans le set, marqué « No longer in the source » ; on le retire à la main.
 - **Morceau retiré du set à la main** : jamais remis par la synchronisation, même s'il est toujours dans la source.
-- **Hors sprint** : le téléchargement YouTube automatique des nouveaux morceaux (un sprint plus tard : nombre
-  maximal par heure, espace disque). « Download from YouTube » du Sprint 15 reste au clic.
+- **Téléchargement YouTube** : d'abord prévu hors sprint, finalement ajouté en cours de sprint : après chaque
+  synchronisation, les sets suivis téléchargent leurs morceaux sans fichier. Les garde-fous (nombre maximal par
+  heure, espace disque) sont reportés au backlog.
 
 ## Conception
 
@@ -65,7 +66,7 @@ leurs nouveaux morceaux y arrivent sans clic. Plan d'origine : `docs/14-migratio
 - [x] Minuteur (horloge simulée) : comptes l'un après l'autre, pas de synchronisation en double, jeton révoqué
 - [x] Parcours E2E : suivre un set, ajouter un morceau à la source (faux Spotify), « Refresh », le morceau arrive
 - [x] `./quick_start.sh test` et `e2e`
-- [ ] Essai réel : ajouter un son à une vraie playlist Spotify, attendre le minuteur, le voir dans le set
+- [x] Essai réel : ajouter un son à une vraie playlist Spotify, attendre le minuteur, le voir dans le set
 
 ## Bilan (2026-12-07)
 
@@ -78,4 +79,13 @@ leurs nouveaux morceaux y arrivent sans clic. Plan d'origine : `docs/14-migratio
   port de contrôle 4101 pour changer une playlist)
 - Migration vérifiée sur une copie de la vraie base : les 2 sets existants n'ont pas de source connue, refaire
   « Add a playlist » pour les suivre
-- Reste : l'essai réel (`SYNC_EVERY_MINUTES` à régler dans `backend/.env`)
+- Ajout : bouton « Refresh now » (`POST /api/sync`, ce compte seulement, en arrière-plan) et compte à rebours
+  jusqu'au prochain passage dans le panneau « Automatic sync » ; 375 tests backend, 23 E2E
+- Ajout : après chaque refresh (Spotify, SoundCloud, minuteur, « Refresh now »), les sets suivis lancent
+  « Download from YouTube » pour leurs morceaux sans fichier (`setRefreshService.js`, une file par compte, un set
+  à la fois ; les morceaux déjà « skipped » ne sont pas recherchés à nouveau)
+- Ajout : bouton « Refresh » sur la page d'un set (`POST /api/meta-playlists/:id/refresh`) : relit ses
+  sources, prend leurs nouveaux morceaux s'il les suit, télécharge les morceaux sans fichier ; le panneau
+  YouTube indique quand le set attend dans la file. `RATE_LIMIT_API` relevé pour l'E2E ; 383 tests backend, 24 E2E
+- Essai réel (2026-12-07) : set « test » suivant 2 vraies playlists Spotify ; 4 sons ajoutés aux sources sont
+  arrivés à la fin du set (19:21 à 19:53 UTC), dans l'ordre, sans doublon. `SYNC_EVERY_MINUTES=5` dans `backend/.env`

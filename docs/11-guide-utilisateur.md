@@ -23,9 +23,12 @@ et playlists publiques) ou d'une playlist (lien secret pour une privée). Seul l
 
 « Automatic sync » : si `SYNC_EVERY_MINUTES` est réglé dans `backend/.env`, les playlists Spotify et SoundCloud
 sont relues toutes seules (par exemple toutes les heures), puis les sets qui suivent leurs sources sont mis à
-jour. Le panneau donne la date du prochain passage et le bilan du dernier : playlists changées, morceaux ajoutés,
-sources illisibles. Si l'accès Spotify a été retiré, il le signale avec « Reconnect Spotify » : la
-synchronisation de Spotify attend la reconnexion. Après une erreur de SoundCloud, elle attend une heure.
+jour. Le panneau affiche le temps restant avant le prochain passage (compte à rebours, la date exacte au survol)
+et le bilan du dernier : playlists changées, morceaux ajoutés, sources illisibles. « Refresh now » fait tout
+de suite la même synchronisation pour votre compte (Spotify, SoundCloud, puis les sets suivis), même si le
+minuteur est désactivé ; le prochain passage automatique ne bouge pas. Si l'accès Spotify a été retiré, le
+panneau le signale avec « Reconnect Spotify » : la synchronisation de Spotify attend la reconnexion. Après une
+erreur de SoundCloud, le minuteur attend une heure ; « Refresh now » réessaie aussitôt.
 
 ## Sets
 Un set mélange des morceaux de plusieurs plateformes et des fichiers téléchargés. Il n'existe que dans
@@ -41,6 +44,12 @@ cocher « Follow the source playlists » sur la page du set (panneau « Source p
 
 - les nouveaux morceaux de ces playlists arrivent à la fin du set, à chaque « Refresh » et à chaque
   synchronisation automatique ; en cochant, ceux ajoutés depuis la création du set arrivent tout de suite
+- après chaque « Refresh » et chaque synchronisation automatique, les morceaux du set sans fichier sont
+  téléchargés depuis YouTube en arrière-plan (comme « Download from YouTube », un set après l'autre, au format
+  du dernier téléchargement du set) ; un morceau sans vidéo trouvée n'est pas recherché à nouveau.
+  Il faut un dossier de téléchargement (`DOWNLOAD_DIR`)
+- « Refresh » sur la page d'un set fait la même chose pour ce set seul : relit ses playlists sources, puis
+  télécharge ses morceaux sans fichier (même si le set ne suit pas ses sources : il garde alors ses morceaux)
 - un morceau retiré d'une playlist source reste dans le set, marqué « No longer in the source » : le retirer à
   la main si besoin
 - un morceau retiré du set à la main ne revient jamais, même s'il est toujours dans la playlist

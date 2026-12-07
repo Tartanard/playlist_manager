@@ -64,3 +64,8 @@
 - [ ] `05-authentication.md` : URL `localhost:3000` au lieu de `127.0.0.1:3001`
 - [ ] Fiche du Sprint 12 dans `DONE/` : case « Revue de code et de sécurité » non cochée (faite au Sprint 13)
 - [ ] Doublons : backlog de `07-roadmap.md` et `suivi/backlog.md` ; `12-deploiement.md` et `14-migration-raspberry.md`
+
+## Synchronisation automatique (Sprint 16)
+- [ ] Téléchargement YouTube automatique des sets suivis : nombre maximal de téléchargements par heure
+- [ ] Idem : vérifier l'espace disque avant de télécharger
+- [ ] Bilan de la dernière synchronisation gardé en mémoire seulement (perdu au redémarrage)

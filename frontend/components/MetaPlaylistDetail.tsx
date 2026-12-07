@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ErrorBanner } from "@/components/ErrorBanner";
+import { Button } from "@/components/ui/Button";
 import { TrackListSkeleton } from "@/components/Skeleton";
 import { trackLabel } from "@/components/PlaylistCard";
 import { TrackItem } from "@/components/TrackItem";
@@ -12,6 +13,7 @@ import { SetSources } from "@/components/SetSources";
 import { Downloaded, NotFound, SourceRemoved } from "@/components/TrackMarkers";
 import { YoutubePanel } from "@/components/YoutubePanel";
 import { useApiData } from "@/hooks/useApiData";
+import { useSetRefresh } from "@/hooks/useSetRefresh";
 import { useYoutubeRun } from "@/hooks/useYoutubeRun";
 import { displayTrack, isMissingFile, trackKey } from "@/lib/metaTracks";
 import type { MetaPlaylistResponse } from "@/types/playlist";
@@ -40,8 +42,13 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
   }, [data, retry]);
 
   const youtube = useYoutubeRun(id, status === "authenticated");
-  // each file downloaded by the run: read the set again, to show it on its track
-  const downloaded = youtube.run ? `${youtube.run.counts.done}:${youtube.run.status}` : null;
+  // each file downloaded by the run, or the set leaving the refresh queue (maybe with nothing left
+  // to download, another set having got the same files): read the set again
+  const downloaded = youtube.run
+    ? `${youtube.run.counts.done}:${youtube.run.status}:${youtube.queued}`
+    : youtube.queued
+      ? "queued"
+      : null;
   const seen = useRef(downloaded);
   useEffect(() => {
     if (seen.current === downloaded) return;
@@ -49,6 +56,11 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
     seen.current = downloaded;
     if (!first) retry();
   }, [downloaded, retry]);
+
+  const refresh = useSetRefresh(id, () => {
+    retry();
+    youtube.reload();
+  });
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-10 sm:px-6">
@@ -65,16 +77,34 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
           <header className="flex flex-col gap-1">
             <div className="flex items-start justify-between gap-3">
               <h1 className="min-w-0 text-3xl font-semibold tracking-tight break-words">{data.playlist.name}</h1>
-              <Link
-                href={`/meta/${data.playlist.id}/edit`}
-                className="shrink-0 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium hover:bg-foreground/10"
-              >
-                Edit
-              </Link>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  variant="outline"
+                  onClick={refresh.refresh}
+                  disabled={refresh.busy}
+                  title="Read the source playlists again, then download the missing tracks from YouTube"
+                >
+                  {refresh.busy ? "Refreshing…" : "Refresh"}
+                </Button>
+                <Link
+                  href={`/meta/${data.playlist.id}/edit`}
+                  className="rounded-lg border border-line-strong px-4 py-2 text-sm font-medium hover:bg-foreground/10"
+                >
+                  Edit
+                </Link>
+              </div>
             </div>
             <p className="text-sm text-muted">Set · {trackLabel(data.playlist.trackCount)}</p>
             {data.playlist.description && <p className="text-sm whitespace-pre-line">{data.playlist.description}</p>}
           </header>
+          {(refresh.error || refresh.notice) && (
+            <p
+              role={refresh.error ? "alert" : "status"}
+              className={`text-sm ${refresh.error ? "text-red-700 dark:text-red-400" : "text-muted"}`}
+            >
+              {refresh.error ? refresh.error.message : refresh.notice}
+            </p>
+          )}
           {data.soundcloudLoading && (
             <p className="text-sm text-muted" role="status">
               Reading SoundCloud tracks…
@@ -85,6 +115,7 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
             run={youtube.run}
             error={youtube.error}
             busy={youtube.busy}
+            queued={youtube.queued}
             platformTracks={data.tracks.filter((t) => t.platform !== "local").length}
             onStart={youtube.start}
             onCancel={youtube.cancel}

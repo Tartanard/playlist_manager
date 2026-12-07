@@ -78,7 +78,7 @@ paths:
   /api/playlists/spotify:
     get:
       summary: Playlists Spotify
-      description: Après une synchronisation, les sets qui suivent leurs sources sont mis à jour (stats.sets).
+      description: Après une synchronisation, les sets qui suivent leurs sources sont mis à jour (stats.sets), puis leurs morceaux sans fichier sont téléchargés depuis YouTube en arrière-plan (stats.downloads : queued, ou off sans DOWNLOAD_DIR). Idem après « Refresh » SoundCloud et la synchronisation automatique.
       parameters: [{ $ref: "#/components/parameters/refresh" }]
       responses: { "200": { $ref: "#/components/responses/ok" } }
   /api/playlists/spotify/{id}/tracks:
@@ -211,11 +211,22 @@ paths:
                 - { $ref: "#/components/schemas/Ref" }
                 - { type: object, properties: { position: { type: integer, minimum: 0 } } }
       responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/meta-playlists/{id}/refresh:
+    parameters: [{ $ref: "#/components/parameters/id" }]
+    post:
+      summary: "« Refresh » d'un set : {playlist, added, marked, failed, download}"
+      description: >
+        Relit ses playlists sources sur Spotify et SoundCloud, y prend les nouveaux morceaux si le set les suit
+        (added, marked), puis télécharge depuis YouTube ses morceaux sans fichier, en arrière-plan, dans la file
+        du compte (download : queued, ou off sans DOWNLOAD_DIR). failed : [{platform, id, error}], les sources
+        qui n'ont pas pu être relues.
+      responses: { "200": { $ref: "#/components/responses/ok" } }
   /api/meta-playlists/{id}/youtube:
     parameters: [{ $ref: "#/components/parameters/id" }]
     get:
-      summary: "Dernier téléchargement YouTube du set : {run}, null s'il n'y en a pas eu depuis le démarrage"
+      summary: "Dernier téléchargement YouTube du set : {run, queued}, run null s'il n'y en a pas eu depuis le démarrage"
       description: >
+        queued : le set attend dans la file d'un « Refresh » (ou est téléchargé par elle).
         run : {setId, setName, format, status (running, done, cancelled), error, counts {total, done, already,
         skipped, failed, waiting}, items, startedAt, finishedAt}. Un item par morceau Spotify ou SoundCloud :
         {platform, id, title, artist, durationMs, status (waiting, searching, downloading, done, already, skipped,
@@ -253,7 +264,14 @@ paths:
         last : bilan du dernier passage du minuteur pour ce compte (en mémoire) : at, spotify {status ok|reconnect|error,
         changed}, soundcloud {status ok|waiting|error, retryAt}, sets {sets, updated, added, marked, unreadable}.
         spotifyReconnect : accès Spotify révoqué ou refusé, la synchronisation attend une nouvelle connexion.
+        running : une synchronisation de ce compte est en cours. last.manual : passage lancé par « Refresh now ».
       responses: { "200": { $ref: "#/components/responses/ok" } }
+    post:
+      summary: "« Refresh now » : synchroniser ce compte tout de suite, en arrière-plan"
+      description: >
+        Spotify, SoundCloud (même en attente après une erreur), puis les sets suivis. Partage une synchronisation
+        du même compte déjà en cours ; le prochain passage du minuteur ne bouge pas. GET dit quand c'est fini.
+      responses: { "202": { description: "Lancé : même corps que GET (running true)" } }
   /api/downloads:
     get:
       summary: "Dossier, téléchargements et fichiers audio du dossier : {enabled, directory, jobs, files} (files : {name, size, modifiedAt}, null si dossier illisible)"

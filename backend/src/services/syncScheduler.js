@@ -4,6 +4,7 @@ const soundcloudSources = require('../models/soundcloudSourceModel');
 const { syncUserPlaylists } = require('./spotifySyncService');
 const library = require('./soundcloudLibrary');
 const follow = require('./setFollowService');
+const setRefresh = require('./setRefreshService');
 const logger = require('../utils/logger');
 
 /**
@@ -14,7 +15,8 @@ const logger = require('../utils/logger');
  * SoundCloud, then the sets that follow their sources. The next run is planned once this one is over.
  *  - Spotify access revoked or rejected: skipped until the user logs in again (the token changes)
  *  - SoundCloud error: not tried again before an hour
- * The report of the last run of each user is kept in memory.
+ * The report of the last run of each user is kept in memory. "Refresh now" (refreshUser) runs the
+ * same sync for one user at once.
  */
 
 const SPOTIFY = 'spotify';
@@ -25,6 +27,7 @@ let everyMs = null;
 let timer = null;
 let nextRunAt = null;
 let running = null;
+const userRuns = new Map(); // userId -> sync of this user in progress (timer or "Refresh now")
 const reports = new Map(); // userId -> report of the last automatic run
 const spotifyPaused = new Map(); // userId -> access token rejected (null: tokens deleted)
 const soundcloudRetryAt = new Map(); // userId -> ms
@@ -76,10 +79,10 @@ async function syncSpotify(userId) {
     }
 }
 
-async function syncSoundcloud(userId, now) {
+async function syncSoundcloud(userId, now, manual) {
     if (!soundcloudSources.list(userId).length) return null;
     const retryAt = soundcloudRetryAt.get(userId);
-    if (retryAt && now < retryAt) return { status: 'waiting', retryAt: new Date(retryAt).toISOString() };
+    if (!manual && retryAt && now < retryAt) return { status: 'waiting', retryAt: new Date(retryAt).toISOString() };
     try {
         await library.reload(userId);
         const loaded = await library.whenLoaded(userId);
@@ -94,17 +97,20 @@ async function syncSoundcloud(userId, now) {
     }
 }
 
-async function syncUser(userId) {
+async function syncUserNow(userId, manual) {
     const startedAt = new Date();
     const spotify = await syncSpotify(userId);
-    const soundcloud = await syncSoundcloud(userId, startedAt.getTime());
+    const soundcloud = await syncSoundcloud(userId, startedAt.getTime(), manual);
     const sets = follow.updateUser(userId);
+    const downloads = setRefresh.queueFollowed(userId).status; // YouTube, in the background
     const report = {
         at: startedAt.toISOString(),
+        manual,
         durationMs: Date.now() - startedAt.getTime(),
         spotify,
         soundcloud,
-        sets
+        sets,
+        downloads
     };
     reports.set(userId, report);
     logger.info(`[AutoSync] User ${userId}: ${JSON.stringify({
@@ -115,6 +121,23 @@ async function syncUser(userId) {
         unreadableSources: sets.unreadable.length
     })}`);
     return report;
+}
+
+/** Sync one user; a sync of this user already going is shared (timer and "Refresh now") */
+function syncUser(userId, { manual = false } = {}) {
+    if (!userRuns.has(userId)) {
+        userRuns.set(userId, syncUserNow(userId, manual).finally(() => userRuns.delete(userId)));
+    }
+    return userRuns.get(userId);
+}
+
+/**
+ * "Refresh now": sync this user at once, without waiting for the timer (whose next run does not
+ * move). A SoundCloud error waiting before its next try is tried again.
+ * @returns {Promise<object>} the report
+ */
+function refreshUser(userId) {
+    return syncUser(userId, { manual: true });
 }
 
 /** One run over every user, one after the other. A run already going is shared. */
@@ -174,7 +197,7 @@ function status(userId) {
         enabled: everyMs !== null,
         everyMinutes: everyMs === null ? null : everyMs / 60000,
         nextRunAt: nextRunAt === null ? null : new Date(nextRunAt).toISOString(),
-        running: running !== null,
+        running: userRuns.has(userId),
         spotifyReconnect: needsReconnect(userId),
         last: reports.get(userId) ?? null
     };
@@ -186,6 +209,7 @@ function reset() {
     reports.clear();
     spotifyPaused.clear();
     soundcloudRetryAt.clear();
+    userRuns.clear();
 }
 
-module.exports = { start, stop, runOnce, status, reset, parseMinutes };
+module.exports = { start, stop, runOnce, refreshUser, status, reset, parseMinutes };

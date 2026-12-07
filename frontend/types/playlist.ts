@@ -118,12 +118,15 @@ export interface SyncStatus {
   enabled: boolean;
   everyMinutes: number | null;
   nextRunAt: string | null;
+  /** a sync of this account is going (timer or "Refresh now") */
   running: boolean;
   /** Spotify access revoked or rejected: the automatic sync waits for a new login */
   spotifyReconnect: boolean;
   /** report of the last automatic run for this account */
   last: {
     at: string;
+    /** run by "Refresh now", not by the timer */
+    manual?: boolean;
     spotify:
       | { status: "ok"; playlists: number; changed: number; removed: number }
       | { status: "reconnect" }
@@ -201,4 +204,17 @@ export interface ApiError {
   error?: string;
   code?: string;
   retryAfter?: number;
+}
+
+/** POST /api/meta-playlists/:id/refresh */
+export interface SetRefreshResult {
+  playlist: MetaPlaylist;
+  /** tracks taken from the sources (the set follows them) */
+  added: number;
+  /** tracks no longer in their source */
+  marked: number;
+  /** source playlists that could not be read again */
+  failed: Array<{ platform: "spotify" | "soundcloud"; id: string; error: string }>;
+  /** queued: the tracks with no file are downloaded from YouTube; off: no DOWNLOAD_DIR */
+  download: "queued" | "off";
 }

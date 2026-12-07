@@ -25,6 +25,8 @@ export default defineConfig({
         ...shared,
         NODE_ENV: "production",
         LOG_LEVEL: "warn",
+        // the whole suite is one account in a few minutes, with the progress read every second
+        RATE_LIMIT_API: "3000",
         PORT: String(BACKEND_PORT),
         E2E_CONTROL_PORT: String(new URL(E2E_CONTROL_URL).port),
         DB_PATH: path.join(tmpdir(), "playlist-finder-e2e.db"),

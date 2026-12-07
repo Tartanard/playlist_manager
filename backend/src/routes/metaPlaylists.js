@@ -5,6 +5,7 @@ const internalAuth = require('../middleware/internalAuth');
 const { apiLimiter } = require('../middleware/rateLimit');
 const metaPlaylists = require('../services/metaPlaylistService');
 const youtubeRuns = require('../services/youtubeRunService');
+const setRefresh = require('../services/setRefreshService');
 
 /**
  * Meta-playlists (tracks from several platforms), called by the Next.js server (BFF).
@@ -73,11 +74,22 @@ router.put('/:id/reorder', (req, res) => {
 });
 
 /**
+ * POST /api/meta-playlists/:id/refresh -> { playlist, added, marked, failed, download }
+ * Read its source playlists again, take their new tracks if the set follows them, then download its
+ * tracks with no file from YouTube in the background (download: 'off' with no DOWNLOAD_DIR).
+ */
+router.post('/:id/refresh', async (req, res) => {
+    res.json(await setRefresh.refreshSet(req.user.id, req.params.id));
+});
+
+/**
  * Download from YouTube the tracks of the set (see youtubeRunService).
- * GET -> { run } (the last one, or null); POST { format? } -> 202 { run }; DELETE -> { run } (cancelled)
+ * GET -> { run, queued } (the last run, or null; queued: a refresh will start one);
+ * POST { format? } -> 202 { run }; DELETE -> { run } (cancelled)
  */
 router.get('/:id/youtube', (req, res) => {
-    res.json({ run: youtubeRuns.get(req.user.id, req.params.id) });
+    const { id } = req.params;
+    res.json({ run: youtubeRuns.get(req.user.id, id), queued: setRefresh.isQueued(req.user.id, id) });
 });
 
 router.post('/:id/youtube', async (req, res) => {

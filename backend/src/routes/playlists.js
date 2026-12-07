@@ -10,6 +10,7 @@ const { syncUserPlaylists, syncPlaylistTracks } = require('../services/spotifySy
 const soundcloudService = require('../services/soundcloudService');
 const library = require('../services/soundcloudLibrary');
 const follow = require('../services/setFollowService');
+const setRefresh = require('../services/setRefreshService');
 const { fold } = require('../utils/text');
 
 const { PLATFORM, SpotifyError } = spotifyService;
@@ -73,7 +74,8 @@ router.get('/search', (req, res, next) => {
 
 /**
  * GET /api/playlists/spotify[?refresh=true]
- * After a sync, the sets that follow their sources are updated (stats.sets).
+ * After a sync, the sets that follow their sources are updated (stats.sets), then their tracks with
+ * no file are downloaded from YouTube in the background (stats.downloads: 'off' with no DOWNLOAD_DIR).
  * -> { playlists, lastSyncedAt, synced, stats? }
  */
 router.get('/spotify', async (req, res, next) => {
@@ -84,6 +86,7 @@ router.get('/spotify', async (req, res, next) => {
         let stats = null;
         if (wantsRefresh(req) || !playlistModel.getLastSync(userId, PLATFORM)) {
             stats = { ...(await syncUserPlaylists(userId)), sets: follow.updateUser(userId) };
+            stats.downloads = setRefresh.queueFollowed(userId).status;
         }
 
         res.json({
@@ -131,13 +134,17 @@ router.get('/spotify/:id/tracks', async (req, res, next) => {
 
 /**
  * GET /api/playlists/soundcloud[?refresh=true] -> { profile, playlists, loading, lastSyncedAt, error }
- * A refresh reads the tracks in the background, then updates the sets that follow their sources.
+ * A refresh reads the tracks in the background, then updates the sets that follow their sources and
+ * downloads their tracks with no file from YouTube.
  */
 router.get('/soundcloud', async (req, res, next) => {
     try {
         const refresh = wantsRefresh(req);
         const result = await library.list(req.user.id, refresh);
-        if (refresh) follow.afterSoundcloudLoad(req.user.id);
+        if (refresh) {
+            const userId = req.user.id;
+            follow.afterSoundcloudLoad(userId).then(() => setRefresh.queueFollowed(userId));
+        }
         res.json(result);
     } catch (error) {
         next(error);

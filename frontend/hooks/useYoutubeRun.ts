@@ -8,11 +8,13 @@ const POLL_MS = 1000;
 const RETRY_MS = 3000;
 
 /**
- * "Download from YouTube" of one set. The run is read every second while it is running; each
- * answer schedules the next read. A failed read keeps the run already shown.
+ * "Download from YouTube" of one set. The run is read every second while it is running, or while a
+ * refresh has queued one; each answer schedules the next read. A failed read keeps the run already shown.
  */
 export function useYoutubeRun(setId: string, enabled: boolean) {
   const [run, setRun] = useState<YoutubeRun | null>(null);
+  /** a refresh will start a run (after the run of another set) */
+  const [queued, setQueued] = useState(false);
   const [error, setError] = useState<PlaylistsError | null>(null);
   const [busy, setBusy] = useState(false);
   /** number of reads that answered */
@@ -29,8 +31,11 @@ export function useYoutubeRun(setId: string, enabled: boolean) {
       const res = await fetch(url, { signal: controller.signal });
       const body = await res.json().catch(() => ({}));
       if (controller.signal.aborted) return;
-      if (res.ok) setRun((body as { run: YoutubeRun | null }).run);
-      else failed = true;
+      if (res.ok) {
+        const answer = body as { run: YoutubeRun | null; queued?: boolean };
+        setRun(answer.run);
+        setQueued(Boolean(answer.queued));
+      } else failed = true;
     } catch {
       if (controller.signal.aborted) return;
       failed = true;
@@ -51,7 +56,7 @@ export function useYoutubeRun(setId: string, enabled: boolean) {
     };
   }, [enabled, load]);
 
-  const running = run?.status === "running";
+  const running = run?.status === "running" || queued;
   const failing = error !== null;
   useEffect(() => {
     if (!enabled || !running) return;
@@ -83,5 +88,5 @@ export function useYoutubeRun(setId: string, enabled: boolean) {
 
   const cancel = () => send({ method: "DELETE" }, "Could not cancel the YouTube download.");
 
-  return { run, error, busy, start, cancel };
+  return { run, queued, error, busy, start, cancel, reload: load };
 }

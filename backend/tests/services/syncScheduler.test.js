@@ -221,3 +221,54 @@ describe('errors', () => {
         expect(scheduler.status(other).last.soundcloud).toMatchObject({ status: 'ok', playlists: 1, failed: 0 });
     });
 });
+
+describe('"Refresh now" (POST /api/sync)', () => {
+    const until = async (check) => {
+        for (let i = 0; i < 100 && !check(); i++) await new Promise((resolve) => setImmediate(resolve));
+    };
+
+    test('syncs this account at once, in the background, without moving the timer', async () => {
+        jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+        scheduler.start('60');
+        const { nextRunAt } = scheduler.status(me);
+
+        const res = await request(app).post('/api/sync').set(asUser(me)).expect(202);
+        expect(res.body).toMatchObject({ enabled: true, running: true });
+        await until(() => !scheduler.status(me).running);
+
+        expect(scheduler.status(me)).toMatchObject({
+            nextRunAt, running: false, last: { manual: true, spotify: { status: 'ok', changed: 1 } }
+        });
+        expect(scheduler.status(other).last).toBeNull(); // only this account
+        expect(tokensSeen.every((t) => t === `Bearer AT-${me}`)).toBe(true);
+    });
+
+    test('works with the timer off', async () => {
+        await request(app).post('/api/sync').set(asUser(me)).expect(202);
+        await until(() => !scheduler.status(me).running);
+        expect(scheduler.status(me)).toMatchObject({ enabled: false, last: { manual: true, spotify: { status: 'ok' } } });
+    });
+
+    test('shares a sync of the same account already going', async () => {
+        const first = scheduler.refreshUser(me);
+        const second = scheduler.refreshUser(me);
+        expect(second).toBe(first);
+        await Promise.all([first, scheduler.runOnce()]);
+        expect(fake.state.calls.filter((u) => u.includes('/me/playlists')).length).toBe(2); // once per user
+    });
+
+    test('a SoundCloud error waiting for its next try is tried again', async () => {
+        userModel.deleteTokens(me, 'spotify');
+        soundcloudSources.setProfile(me, 'https://soundcloud.com/dj');
+        const getProfile = jest.spyOn(soundcloud, 'getProfile').mockRejectedValue(new Error('SoundCloud is down'));
+        await scheduler.runOnce();
+        await scheduler.runOnce();
+        expect(getProfile).toHaveBeenCalledTimes(1);
+        expect(scheduler.status(me).last.soundcloud.status).toBe('waiting');
+
+        getProfile.mockResolvedValue({ id: 5, name: 'DJ', playlists: [], likes: [] });
+        await scheduler.refreshUser(me);
+        expect(getProfile).toHaveBeenCalledTimes(2);
+        expect(scheduler.status(me).last).toMatchObject({ manual: true, soundcloud: { status: 'ok' } });
+    });
+});

@@ -7,6 +7,7 @@ const downloads = require('./services/downloadService');
 const youtubeRuns = require('./services/youtubeRunService');
 const follow = require('./services/setFollowService');
 const syncScheduler = require('./services/syncScheduler');
+const setRefresh = require('./services/setRefreshService');
 
 const PORT = process.env.PORT || 4000;
 
@@ -42,7 +43,8 @@ function shutdown(signal) {
     shuttingDown = true;
     logger.info(`[Server] ${signal} received, shutting down gracefully...`);
     syncScheduler.stop();
-    youtubeRuns.shutdown(); // first: a run would queue its next download
+    setRefresh.shutdown(); // no new run of a followed set
+    youtubeRuns.shutdown(); // then: a run would queue its next download
     downloads.shutdown()
         .catch((error) => logger.error('[Server] Cannot stop the downloads', { error: error.message }))
         .finally(() => process.exit(0));

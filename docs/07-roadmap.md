@@ -312,12 +312,13 @@
 - [x] Fichier lié au morceau du set, lien YouTube affiché
 
 ### Sprint 16 : synchronisation automatique
-Fiche : `docs/suivi/TODO/2026-12-07_19-53-17_sprint16-synchronisation-automatique.md`
+Fiche : `docs/suivi/DONE/2026-12-07_19-53-17_sprint16-synchronisation-automatique.md`
 - [x] Playlists Spotify et SoundCloud rafraîchies par un minuteur du backend (`SYNC_EVERY_MINUTES`)
 - [x] Sources d'un set gardées ; suivi activé set par set : nouveaux morceaux ajoutés à la fin
 - [x] Morceau retiré d'une source gardé et marqué ; morceau retiré à la main jamais remis
 - [x] Bilan de la dernière synchronisation, compte Spotify à reconnecter signalé
-- [ ] Essai réel
+- [x] Sets suivis : téléchargement YouTube des morceaux sans fichier après chaque synchronisation ; « Refresh » sur un set
+- [x] Essai réel
 
 ### Sprint 17 : bibliothèque de sons
 - [ ] Tableau de tous les sons (fichiers locaux compris), tri et filtres

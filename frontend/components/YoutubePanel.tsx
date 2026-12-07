@@ -10,6 +10,8 @@ type Props = {
   run: YoutubeRun | null;
   error: PlaylistsError | null;
   busy: boolean;
+  /** a refresh will start a run, after the run of another set */
+  queued?: boolean;
   /** Spotify and SoundCloud tracks of the set */
   platformTracks: number;
   onStart: (format: "m4a" | "mp3") => void;
@@ -38,7 +40,7 @@ function current(run: YoutubeRun) {
 }
 
 /** "Download from YouTube": progress of the set's run, then what was skipped or failed and why. */
-export function YoutubePanel({ run, error, busy, platformTracks, onStart, onCancel }: Props) {
+export function YoutubePanel({ run, error, busy, queued = false, platformTracks, onStart, onCancel }: Props) {
   const [format, setFormat] = useState<"m4a" | "mp3">("m4a");
   const running = run?.status === "running";
   const now = running ? current(run) : null;
@@ -66,14 +68,20 @@ export function YoutubePanel({ run, error, busy, platformTracks, onStart, onCanc
               <option value="m4a">m4a</option>
               <option value="mp3">mp3</option>
             </select>
-            <Button size="sm" onClick={() => onStart(format)} disabled={busy || platformTracks === 0}>
+            <Button size="sm" onClick={() => onStart(format)} disabled={busy || queued || platformTracks === 0}>
               Download from YouTube
             </Button>
           </div>
         )}
       </div>
 
-      {!run && (
+      {queued && !running && (
+        <p className="text-muted" role="status">
+          Waiting: the missing tracks are downloaded once the download of another set is over.
+        </p>
+      )}
+
+      {!run && !queued && (
         <p className="text-muted">
           Finds each Spotify and SoundCloud track on YouTube (same length and title, no live version, cover or remix
           unless the track is one) and downloads it into the download folder. Tracks already downloaded are skipped.
