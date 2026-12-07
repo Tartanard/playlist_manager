@@ -19,6 +19,8 @@ function format(row) {
         name: row.name,
         description: row.description,
         trackCount: row.meta_track_count,
+        followSources: Boolean(row.follow_sources),
+        sourcesSyncedAt: row.sources_synced_at ?? null,
         createdAt: row.created_at,
         updatedAt: row.updated_at
     };
@@ -62,23 +64,114 @@ const addTracks = db.transaction((playlistId, refs) => {
     return { added, duplicates: refs.length - added };
 });
 
+/** Replace the track ids remembered for a source, and note when it was compared */
+function writeSnapshot(sourceRowId, trackIds) {
+    db.prepare('DELETE FROM meta_playlist_source_tracks WHERE source_id = ?').run(sourceRowId);
+    const insert = db.prepare('INSERT OR IGNORE INTO meta_playlist_source_tracks (source_id, external_id) VALUES (?, ?)');
+    for (const id of trackIds) insert.run(sourceRowId, id);
+    db.prepare('UPDATE meta_playlist_sources SET synced_at = ? WHERE id = ?').run(new Date().toISOString(), sourceRowId);
+}
+
+/**
+ * Remember the playlists a set is made from, with their tracks as read now. A source added again
+ * keeps its place; what it holds now replaces what was remembered.
+ * @param {Array<{platform: string, id: string, trackIds: string[]}>} sources
+ */
+function saveSources(playlistId, sources) {
+    let { next } = db
+        .prepare('SELECT COALESCE(MAX(position) + 1, 0) AS next FROM meta_playlist_sources WHERE playlist_id = ?')
+        .get(playlistId);
+    const find = db.prepare('SELECT id FROM meta_playlist_sources WHERE playlist_id = ? AND platform = ? AND external_id = ?');
+    const insert = db.prepare('INSERT INTO meta_playlist_sources (playlist_id, platform, external_id, position) VALUES (?, ?, ?, ?)');
+    for (const { platform, id, trackIds } of sources) {
+        let row = find.get(playlistId, platform, id);
+        if (!row) {
+            row = { id: Number(insert.run(playlistId, platform, id, next).lastInsertRowid) };
+            next += 1;
+        }
+        writeSnapshot(row.id, trackIds);
+    }
+}
+
+/** Append the tracks read from source playlists, and remember the sources */
+const addFromSources = db.transaction((playlistId, sources, refs) => {
+    saveSources(playlistId, sources);
+    return addTracks(playlistId, refs);
+});
+
 /** Create a meta-playlist and its first tracks (single transaction) -> its id */
-const create = db.transaction((userId, { name, description }, refs) => {
+const create = db.transaction((userId, { name, description }, refs, sources = []) => {
     const { lastInsertRowid } = db
         .prepare("INSERT INTO playlists (user_id, platform, name, description, is_meta) VALUES (?, 'meta', ?, ?, 1)")
         .run(userId, name, description);
     const id = Number(lastInsertRowid);
+    saveSources(id, sources);
     addTracks(id, refs);
     return id;
 });
 
-/** Track references of a meta-playlist, in order */
+/** Track references of a meta-playlist, in order. sourceRemoved: it left the sources it came from */
 function listRefs(playlistId) {
     return db
-        .prepare(`SELECT platform, external_id AS id, position, added_at AS addedAt
+        .prepare(`SELECT platform, external_id AS id, position, added_at AS addedAt, source_removed_at AS sourceRemovedAt
                   FROM meta_playlist_tracks WHERE playlist_id = ? ORDER BY position, id`)
+        .all(playlistId)
+        .map(({ sourceRemovedAt, ...ref }) => ({ ...ref, sourceRemoved: sourceRemovedAt !== null }));
+}
+
+/** The source playlists of a set, in the order they were added. rowId: to read their snapshot */
+function listSources(playlistId) {
+    return db
+        .prepare(`SELECT id AS rowId, platform, external_id AS id, position, added_at AS addedAt, synced_at AS syncedAt
+                  FROM meta_playlist_sources WHERE playlist_id = ? ORDER BY position, id`)
         .all(playlistId);
 }
+
+/** Track ids of a source at its last comparison */
+function snapshotOf(sourceRowId) {
+    return new Set(db.prepare('SELECT external_id FROM meta_playlist_source_tracks WHERE source_id = ?')
+        .pluck().all(sourceRowId));
+}
+
+/** Forget a source (its tracks stay in the set). @returns {boolean} false if it was not a source */
+function removeSource(playlistId, { platform, id }) {
+    return db.prepare('DELETE FROM meta_playlist_sources WHERE playlist_id = ? AND platform = ? AND external_id = ?')
+        .run(playlistId, platform, id).changes > 0;
+}
+
+function setFollow(playlistId, follow) {
+    db.prepare('UPDATE playlists SET follow_sources = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+        .run(follow ? 1 : 0, playlistId);
+}
+
+/** Ids of the user's sets that follow their sources */
+function listFollowed(userId) {
+    return db.prepare('SELECT id FROM playlists WHERE is_meta = 1 AND follow_sources = 1 AND user_id = ? ORDER BY id')
+        .pluck().all(userId);
+}
+
+/**
+ * Bring a followed set up to date with its sources (single transaction).
+ * @param {{add: Array, mark: Array, unmark: Array, snapshots: Array<{rowId: number, trackIds: string[]}>}} update
+ *   add: references appended; mark / unmark: references flagged as gone from their sources, or no longer;
+ *   snapshots: what each source read now holds
+ * @returns {{added: number, marked: number}}
+ */
+const applySourceUpdate = db.transaction((playlistId, { add, mark, unmark, snapshots }) => {
+    const { added } = addTracks(playlistId, add);
+    const flag = db.prepare(`UPDATE meta_playlist_tracks SET source_removed_at = CURRENT_TIMESTAMP
+                             WHERE playlist_id = ? AND platform = ? AND external_id = ? AND source_removed_at IS NULL`);
+    const unflag = db.prepare(`UPDATE meta_playlist_tracks SET source_removed_at = NULL
+                               WHERE playlist_id = ? AND platform = ? AND external_id = ?`);
+    let marked = 0;
+    for (const { platform, id } of mark) marked += flag.run(playlistId, platform, id).changes;
+    for (const { platform, id } of unmark) unflag.run(playlistId, platform, id);
+    for (const { rowId, trackIds } of snapshots) writeSnapshot(rowId, trackIds);
+    // ISO with its time zone: shown to the user
+    db.prepare('UPDATE playlists SET sources_synced_at = ? WHERE id = ?').run(new Date().toISOString(), playlistId);
+    if (marked && !added) touch(playlistId);
+    return { added, marked };
+});
 
 function update(playlistId, { name, description }) {
     db.prepare('UPDATE playlists SET name = ?, description = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
@@ -150,5 +243,6 @@ function findStoredTrack(userId, platform, externalId) {
 }
 
 module.exports = {
-    list, find, create, addTracks, update, remove, removeTrack, moveTrack, listRefs, findStoredTrack
+    list, find, create, addTracks, addFromSources, update, remove, removeTrack, moveTrack, listRefs, findStoredTrack,
+    listSources, snapshotOf, removeSource, setFollow, listFollowed, applySourceUpdate
 };

@@ -27,6 +27,7 @@ export function errorFor(status: number, body: ApiError, fallback: string): Play
     return { code, message: "A track is no longer in your library. Remove it and try again." };
   }
   if ((code === "source_not_found" || code === "source_not_accessible") && body.error) return { code, message: body.error };
+  if (code === "source_not_in_set") return { code, message: "This playlist is no longer a source of the set." };
   if (code === "not_in_playlist") return { code, message: "This track is no longer in the meta playlist." };
   if (code === "invalid_body" && body.error) return { code, message: body.error };
   if (code === "downloads_not_configured") {

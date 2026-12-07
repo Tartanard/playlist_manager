@@ -78,6 +78,7 @@ paths:
   /api/playlists/spotify:
     get:
       summary: Playlists Spotify
+      description: Après une synchronisation, les sets qui suivent leurs sources sont mis à jour (stats.sets).
       parameters: [{ $ref: "#/components/parameters/refresh" }]
       responses: { "200": { $ref: "#/components/responses/ok" } }
   /api/playlists/spotify/{id}/tracks:
@@ -88,6 +89,8 @@ paths:
   /api/playlists/soundcloud:
     get:
       summary: Profil et playlists SoundCloud
+      description: >
+        Avec refresh, les morceaux sont relus en arrière-plan, puis les sets qui suivent leurs sources sont mis à jour.
       parameters: [{ $ref: "#/components/parameters/refresh" }]
       responses: { "200": { $ref: "#/components/responses/ok" } }
     post:
@@ -130,8 +133,11 @@ paths:
   /api/meta-playlists/{id}:
     parameters: [{ $ref: "#/components/parameters/id" }]
     get:
-      summary: "Détail : {playlist, tracks, soundcloudLoading}"
+      summary: "Détail : {playlist, sources, tracks, soundcloudLoading}"
       description: >
+        playlist a followSources et sourcesSyncedAt. sources : [{platform, id, name, available, addedAt}], les
+        playlists dont le set est fait (available false : illisible pour l'instant, ignorée). Un morceau sorti
+        de toutes ses sources a sourceRemoved true.
         Un morceau illisible garde sa ligne avec available false. Un fichier local a aussi fileName (le dernier
         nom connu s'il est introuvable), title (nom sans extension ni [id YouTube]) et externalUrl (la vidéo
         YouTube d'origine si le nom la donne). Il est cherché par son contenu, puis par son dernier nom.
@@ -148,6 +154,14 @@ paths:
               required: [name]
               properties: { name: { type: string }, description: { type: string } }
       responses: { "200": { $ref: "#/components/responses/ok" } }
+    patch:
+      summary: "Suivre ses sources ou non : {playlist, added, marked}"
+      description: Activer le suivi fait tout de suite une mise à jour (added, marked).
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, required: [followSources], properties: { followSources: { type: boolean } } }
+      responses: { "200": { $ref: "#/components/responses/ok" }, "400": { description: invalid_body } }
     delete: { summary: Supprimer, responses: { "200": { $ref: "#/components/responses/ok" } } }
   /api/meta-playlists/{id}/tracks:
     parameters: [{ $ref: "#/components/parameters/id" }]
@@ -163,12 +177,20 @@ paths:
   /api/meta-playlists/{id}/sources:
     parameters: [{ $ref: "#/components/parameters/id" }]
     post:
-      summary: Ajouter des playlists entières (20 au plus, spotify ou soundcloud)
+      summary: Ajouter des playlists entières (20 au plus, spotify ou soundcloud), qui deviennent des sources
       requestBody:
         content:
           application/json:
             schema: { type: object, properties: { sources: { $ref: "#/components/schemas/Refs" } } }
       responses: { "200": { $ref: "#/components/responses/ok" } }
+  /api/meta-playlists/{id}/sources/{platform}/{sourceId}:
+    delete:
+      summary: "Retirer une source : ses morceaux restent dans le set -> {playlist}"
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { name: platform, in: path, required: true, schema: { type: string, enum: [spotify, soundcloud] } }
+        - { name: sourceId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { $ref: "#/components/responses/ok" }, "404": { description: "source_not_in_set" } }
   /api/meta-playlists/{id}/tracks/{platform}/{trackId}:
     delete:
       summary: Retirer un morceau
@@ -224,6 +246,14 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/ok" }
         "404": { description: youtube_run_not_found }
+  /api/sync:
+    get:
+      summary: "Synchronisation automatique : {enabled, everyMinutes, nextRunAt, running, spotifyReconnect, last}"
+      description: >
+        last : bilan du dernier passage du minuteur pour ce compte (en mémoire) : at, spotify {status ok|reconnect|error,
+        changed}, soundcloud {status ok|waiting|error, retryAt}, sets {sets, updated, added, marked, unreadable}.
+        spotifyReconnect : accès Spotify révoqué ou refusé, la synchronisation attend une nouvelle connexion.
+      responses: { "200": { $ref: "#/components/responses/ok" } }
   /api/downloads:
     get:
       summary: "Dossier, téléchargements et fichiers audio du dossier : {enabled, directory, jobs, files} (files : {name, size, modifiedAt}, null si dossier illisible)"

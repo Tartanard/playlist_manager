@@ -22,7 +22,7 @@ function pickQuery(request: NextRequest, allowed: string[]) {
 export async function proxy(
   request: NextRequest,
   path: string,
-  { method = "GET", body, allowedQuery = [] }: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; allowedQuery?: string[] } = {},
+  { method = "GET", body, allowedQuery = [] }: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; body?: unknown; allowedQuery?: string[] } = {},
 ) {
   const token = await getToken({ req: request, secret: getAuthSecret() });
   if (!token?.id) return notLoggedIn();
@@ -42,7 +42,7 @@ export async function proxy(
  * Forward a JSON body. Only JSON is accepted: another site cannot send it with our cookie
  * without a CORS preflight.
  */
-export async function proxyJson(request: NextRequest, path: string, method: "POST" | "PUT" = "POST") {
+export async function proxyJson(request: NextRequest, path: string, method: "POST" | "PUT" | "PATCH" = "POST") {
   if (!request.headers.get("content-type")?.startsWith("application/json")) {
     return NextResponse.json({ error: "JSON body expected", code: "invalid_request" }, { status: 415 });
   }

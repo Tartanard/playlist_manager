@@ -313,10 +313,10 @@
 
 ### Sprint 16 : synchronisation automatique
 Fiche : `docs/suivi/TODO/2026-12-07_19-53-17_sprint16-synchronisation-automatique.md`
-- [ ] Playlists Spotify et SoundCloud rafraîchies par un minuteur du backend (`SYNC_EVERY_MINUTES`)
-- [ ] Sources d'un set gardées ; suivi activé set par set : nouveaux morceaux ajoutés à la fin
-- [ ] Morceau retiré d'une source gardé et marqué ; morceau retiré à la main jamais remis
-- [ ] Bilan de la dernière synchronisation, compte Spotify à reconnecter signalé
+- [x] Playlists Spotify et SoundCloud rafraîchies par un minuteur du backend (`SYNC_EVERY_MINUTES`)
+- [x] Sources d'un set gardées ; suivi activé set par set : nouveaux morceaux ajoutés à la fin
+- [x] Morceau retiré d'une source gardé et marqué ; morceau retiré à la main jamais remis
+- [x] Bilan de la dernière synchronisation, compte Spotify à reconnecter signalé
 - [ ] Essai réel
 
 ### Sprint 17 : bibliothèque de sons

@@ -171,7 +171,7 @@ async function build(userId) {
     }
 
     states.set(userId, state);
-    loadTracks(userId, state);
+    state.done = loadTracks(userId, state); // never rejects
     return state;
 }
 
@@ -319,11 +319,45 @@ async function lookup(userId, ids) {
     return { tracks, loading: state?.loading ?? false };
 }
 
-/** At startup: read again the content of every stored link, without blocking the server */
+/**
+ * Wait until the tracks of every playlist were read (once the list is loaded).
+ * @returns {Promise<{error: string|null, playlists: number, failed: number}|null>} null: nothing
+ *   loaded for this user; failed: playlists whose tracks could not be read this time
+ */
+async function whenLoaded(userId) {
+    await listings.get(userId)?.catch(() => {});
+    let state = states.get(userId);
+    while (state) {
+        await state.done;
+        if (states.get(userId) === state) break;
+        state = states.get(userId); // replaced by a newer load meanwhile
+    }
+    if (!state) return null;
+    const entries = [...state.entries.values()];
+    return { error: state.error, playlists: entries.length, failed: entries.filter((e) => !e.fresh).length };
+}
+
+/**
+ * A playlist as held in memory, without reading SoundCloud.
+ * @returns {{name: string, accessible: boolean, trackIds: string[]}|null} null: unknown;
+ *   accessible false: its tracks were never read, or could not be
+ */
+function peek(userId, id) {
+    const entry = states.get(userId)?.entries.get(id);
+    if (!entry) return null;
+    return { name: entry.name, accessible: entry.accessible === true, trackIds: entry.tracks.map((t) => t.externalId) };
+}
+
+/**
+ * At startup: read again the content of every stored link, without blocking the server.
+ * @returns {number[]} the users whose links are being read
+ */
 function preload() {
-    for (const userId of sources.userIds()) {
+    const userIds = sources.userIds();
+    for (const userId of userIds) {
         load(userId).catch((error) => logger.warn(`[SoundCloud] Preload failed: ${error.message}`));
     }
+    return userIds;
 }
 
 /** Forget everything in memory (a restart; used by the tests) */
@@ -333,5 +367,6 @@ function reset() {
 }
 
 module.exports = {
-    list, tracks, setProfile, removeProfile, addPlaylist, removePlaylist, search, lookup, preload, reset
+    list, tracks, setProfile, removeProfile, addPlaylist, removePlaylist, search, lookup, peek, whenLoaded,
+    reload, preload, reset
 };

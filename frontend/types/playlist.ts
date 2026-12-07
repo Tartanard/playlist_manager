@@ -72,12 +72,28 @@ export interface MetaPlaylist {
   name: string;
   description: string | null;
   trackCount: number;
+  /** new tracks of the source playlists are appended at each sync */
+  followSources: boolean;
+  /** last comparison with the sources, null if never */
+  sourcesSyncedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
+/** A playlist a set was made from */
+export interface SetSource {
+  platform: "spotify" | "soundcloud";
+  id: string;
+  /** null: not in the library any more (or SoundCloud not read yet) */
+  name: string | null;
+  /** false: its tracks cannot be read now, it is skipped */
+  available: boolean;
+  addedAt: string;
+}
+
 export interface MetaPlaylistResponse {
   playlist: MetaPlaylist;
+  sources: SetSource[];
   /**
    * available false: the content cannot be read any more, only the reference is left.
    * A downloaded file (platform "local", id: SHA-256 of its content) has its file name, the last
@@ -91,8 +107,41 @@ export interface MetaPlaylistResponse {
     download?: TrackDownload | null;
     position: number;
     available: boolean;
+    /** it left the source playlists it came from: kept in the set, marked */
+    sourceRemoved?: boolean;
   })[];
   soundcloudLoading: boolean;
+}
+
+/** GET /api/sync: the automatic sync of the playlists */
+export interface SyncStatus {
+  enabled: boolean;
+  everyMinutes: number | null;
+  nextRunAt: string | null;
+  running: boolean;
+  /** Spotify access revoked or rejected: the automatic sync waits for a new login */
+  spotifyReconnect: boolean;
+  /** report of the last automatic run for this account */
+  last: {
+    at: string;
+    spotify:
+      | { status: "ok"; playlists: number; changed: number; removed: number }
+      | { status: "reconnect" }
+      | { status: "error"; error: string }
+      | null;
+    soundcloud:
+      | { status: "ok"; playlists: number; failed: number }
+      | { status: "waiting"; retryAt: string }
+      | { status: "error"; error: string; retryAt: string }
+      | null;
+    sets: {
+      sets: number;
+      updated: number;
+      added: number;
+      marked: number;
+      unreadable: { setId: string; setName: string; platform: string; id: string; name: string | null }[];
+    };
+  } | null;
 }
 
 export interface TrackDownload {

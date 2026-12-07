@@ -167,7 +167,20 @@ Entretien :
 
 ## 6. Synchronisation toutes les heures
 
-### Ce qui existe aujourd'hui
+### Fait au Sprint 16 (niveaux 1 et 2)
+
+- Minuteur dans le backend (`backend/src/services/syncScheduler.js`) : `SYNC_EVERY_MINUTES=60` dans
+  `backend/.env` (vide = désactivé, 5 au minimum). Les comptes l'un après l'autre : Spotify, SoundCloud, puis les
+  sets suivis. Le premier passage a lieu un intervalle après le démarrage (au démarrage, SoundCloud est relu de
+  toute façon et les sets suivis mis à jour ensuite)
+- Sets qui suivent leurs sources : interrupteur set par set, désactivé par défaut ; nouveaux morceaux ajoutés à
+  la fin ; morceau retiré d'une source gardé et marqué ; morceau retiré à la main jamais remis
+  (`docs/03-database-schema.md`, « Sources d'un set »)
+- Jeton Spotify révoqué : synchronisation arrêtée pour ce compte jusqu'à la reconnexion, signalé sur « Sources » ;
+  erreur SoundCloud : réessai une heure plus tard. Bilan du dernier passage sur « Sources » (en mémoire)
+- Reste le niveau 3 (téléchargement automatique), plus bas
+
+### Ce qui existait avant le Sprint 16
 
 - **Spotify** : `syncUserPlaylists` (`backend/src/services/spotifySyncService.js`) relit la liste des playlists, et
   ne recharge les morceaux que des playlists dont le `snapshot_id` a changé. Une synchronisation sans changement

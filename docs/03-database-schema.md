@@ -200,8 +200,48 @@ CREATE TABLE meta_playlist_tracks (
     external_id TEXT NOT NULL,   -- 'local' : SHA-256 du contenu du fichier
     position INTEGER NOT NULL,   -- à partir de 0
     added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    source_removed_at DATETIME,  -- Sprint 16 : sorti de toutes ses sources (gardé, marqué) ; NULL sinon
     FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
     UNIQUE(playlist_id, platform, external_id)
+);
+```
+
+### Sources d'un set : `meta_playlist_sources`, `meta_playlist_source_tracks` (Sprint 16)
+
+Les playlists Spotify ou SoundCloud dont un set est fait, enregistrées à la création et par « Add a playlist »
+(une source ajoutée de nouveau garde sa place). Pour chacune, un instantané des identifiants de ses morceaux à la
+dernière comparaison (que des identifiants, SoundCloud compris). Deux colonnes de `playlists` s'y ajoutent :
+`follow_sources` (le set suit ses sources, 0 par défaut) et `sources_synced_at` (dernière mise à jour, ISO).
+
+Mise à jour d'un set suivi, après chaque synchronisation (`backend/src/services/setFollowService.js`) :
+
+- nouveaux = morceaux d'une source − morceaux de tous les instantanés du set : ajoutés à la fin, dans l'ordre
+  des sources ; un morceau retiré du set à la main reste dans son instantané, il n'est donc jamais remis
+- retirés = instantané − morceaux de la source : marqués (`source_removed_at`) s'ils ne sont dans aucune autre
+  source ; démarqués s'ils y reviennent
+- une source illisible (playlist Spotify non lisible ou disparue, SoundCloud pas encore lu) est ignorée : son
+  instantané ne change pas, et ses morceaux comptent comme toujours présents
+
+Les sets créés avant le Sprint 16 n'ont pas de source : refaire « Add a playlist » les enregistre.
+
+```sql
+CREATE TABLE meta_playlist_sources (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    playlist_id INTEGER NOT NULL,  -- le set
+    platform TEXT NOT NULL,        -- 'spotify' ou 'soundcloud'
+    external_id TEXT NOT NULL,     -- identifiant de la playlist sur la plateforme
+    position INTEGER NOT NULL,     -- ordre d'ajout
+    added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    synced_at DATETIME,            -- dernière comparaison (ISO)
+    FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
+    UNIQUE(playlist_id, platform, external_id)
+);
+
+CREATE TABLE meta_playlist_source_tracks (
+    source_id INTEGER NOT NULL,    -- meta_playlist_sources.id ; la plateforme est celle de la source
+    external_id TEXT NOT NULL,
+    PRIMARY KEY (source_id, external_id),
+    FOREIGN KEY (source_id) REFERENCES meta_playlist_sources(id) ON DELETE CASCADE
 );
 ```
 

@@ -15,6 +15,11 @@ export async function PUT(request: NextRequest, context: Context) {
   return proxyJson(request, await path(context), "PUT");
 }
 
+/** PATCH /api/meta-playlists/:id { followSources } */
+export async function PATCH(request: NextRequest, context: Context) {
+  return proxyJson(request, await path(context), "PATCH");
+}
+
 /** DELETE /api/meta-playlists/:id */
 export async function DELETE(request: NextRequest, context: Context) {
   return proxy(request, await path(context), { method: "DELETE" });

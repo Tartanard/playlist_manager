@@ -5,6 +5,8 @@ const { initDatabase } = require('./db/init');
 const soundcloudLibrary = require('./services/soundcloudLibrary');
 const downloads = require('./services/downloadService');
 const youtubeRuns = require('./services/youtubeRunService');
+const follow = require('./services/setFollowService');
+const syncScheduler = require('./services/syncScheduler');
 
 const PORT = process.env.PORT || 4000;
 
@@ -16,8 +18,12 @@ try {
     process.exit(1);
 }
 
-// SoundCloud content is only kept in memory: read it again at each start
-soundcloudLibrary.preload();
+// SoundCloud content is only kept in memory: read it again at each start, then update the sets
+// that follow their sources (a SoundCloud playlist may have changed while the server was off)
+for (const userId of soundcloudLibrary.preload()) follow.afterSoundcloudLoad(userId);
+
+// Automatic sync of the playlists (SYNC_EVERY_MINUTES, off when empty)
+syncScheduler.start();
 
 // Start server
 // HOST=127.0.0.1 keeps the API private to this machine (all interfaces when not set)
@@ -35,6 +41,7 @@ function shutdown(signal) {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info(`[Server] ${signal} received, shutting down gracefully...`);
+    syncScheduler.stop();
     youtubeRuns.shutdown(); // first: a run would queue its next download
     downloads.shutdown()
         .catch((error) => logger.error('[Server] Cannot stop the downloads', { error: error.message }))

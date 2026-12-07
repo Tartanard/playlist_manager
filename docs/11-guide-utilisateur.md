@@ -21,6 +21,12 @@ Le compte Spotify (déconnexion, reconnexion) et SoundCloud. Pour SoundCloud, co
 et playlists publiques) ou d'une playlist (lien secret pour une privée). Seul le lien est enregistré.
 « Refresh SoundCloud » relit le contenu.
 
+« Automatic sync » : si `SYNC_EVERY_MINUTES` est réglé dans `backend/.env`, les playlists Spotify et SoundCloud
+sont relues toutes seules (par exemple toutes les heures), puis les sets qui suivent leurs sources sont mis à
+jour. Le panneau donne la date du prochain passage et le bilan du dernier : playlists changées, morceaux ajoutés,
+sources illisibles. Si l'accès Spotify a été retiré, il le signale avec « Reconnect Spotify » : la
+synchronisation de Spotify attend la reconnexion. Après une erreur de SoundCloud, elle attend une heure.
+
 ## Sets
 Un set mélange des morceaux de plusieurs plateformes et des fichiers téléchargés. Il n'existe que dans
 Playlist Finder.
@@ -30,7 +36,19 @@ Playlist Finder.
 3. « Edit » : renommer, ajouter, retirer, glisser un morceau par sa poignée (au clavier : espace, flèches,
    espace), supprimer le set
 
-C'est une copie : il ne suit pas les changements des playlists d'origine.
+Par défaut, c'est une copie : il ne suit pas les changements des playlists d'origine. Pour qu'il les suive,
+cocher « Follow the source playlists » sur la page du set (panneau « Source playlists ») :
+
+- les nouveaux morceaux de ces playlists arrivent à la fin du set, à chaque « Refresh » et à chaque
+  synchronisation automatique ; en cochant, ceux ajoutés depuis la création du set arrivent tout de suite
+- un morceau retiré d'une playlist source reste dans le set, marqué « No longer in the source » : le retirer à
+  la main si besoin
+- un morceau retiré du set à la main ne revient jamais, même s'il est toujours dans la playlist
+- « Remove » à côté d'une source : le set ne la suit plus, ses morceaux restent
+- une source illisible (« Not readable ») est ignorée jusqu'à ce qu'elle redevienne lisible
+
+Un set créé avant cette fonction ne connaît pas ses playlists d'origine : refaire « Add a playlist » avec les
+mêmes playlists dans « Edit » (les morceaux déjà présents ne sont pas ajoutés deux fois).
 
 Fichiers téléchargés : sur « Downloads », cocher des fichiers de « Files in the folder », puis « Add to a set »
 (un set existant ou un nouveau). Ils apparaissent comme « Local file », avec leur nom de fichier ; le titre

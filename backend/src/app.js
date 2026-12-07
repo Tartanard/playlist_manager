@@ -9,6 +9,7 @@ const spotifyRoutes = require('./routes/spotify');
 const playlistRoutes = require('./routes/playlists');
 const metaPlaylistRoutes = require('./routes/metaPlaylists');
 const downloadRoutes = require('./routes/downloads');
+const syncRoutes = require('./routes/sync');
 
 const app = express();
 
@@ -58,6 +59,7 @@ app.use('/api/auth/spotify', spotifyRoutes);
 app.use('/api/playlists', playlistRoutes);
 app.use('/api/meta-playlists', metaPlaylistRoutes);
 app.use('/api/downloads', downloadRoutes);
+app.use('/api/sync', syncRoutes);
 
 // 404 handler
 app.use((req, res) => {

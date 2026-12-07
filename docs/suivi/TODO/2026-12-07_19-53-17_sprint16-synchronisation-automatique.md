@@ -30,39 +30,52 @@ leurs nouveaux morceaux y arrivent sans clic. Plan d'origine : `docs/14-migratio
 
 ## Backend
 
-- [ ] Table `meta_playlist_sources` + instantané des morceaux ; remplie par `create` et `addSources`
-- [ ] Colonne « suivi » sur les sets ; `PATCH /meta-playlists/:id` accepte `followSources`
-- [ ] Retirer une source d'un set (sans toucher à ses morceaux)
-- [ ] Mise à jour d'un set suivi : ajout des nouveaux morceaux, morceaux retirés marqués ; source illisible
+- [x] Table `meta_playlist_sources` + instantané des morceaux ; remplie par `create` et `addSources`
+- [x] Colonne « suivi » sur les sets ; `PATCH /meta-playlists/:id` accepte `followSources`
+- [x] Retirer une source d'un set (sans toucher à ses morceaux)
+- [x] Mise à jour d'un set suivi : ajout des nouveaux morceaux, morceaux retirés marqués ; source illisible
   (Spotify non possédée, SoundCloud en erreur) ignorée jusqu'à la fois suivante, sans rien retirer
-- [ ] Minuteur dans le processus du backend : `SYNC_EVERY_MINUTES` (vide = désactivé), utilisateurs l'un après
+- [x] Minuteur dans le processus du backend : `SYNC_EVERY_MINUTES` (vide = désactivé), utilisateurs l'un après
   l'autre ; Spotify (`syncUserPlaylists`, `snapshot_id`) puis SoundCloud (`soundcloudLibrary.reload`), puis les
   sets suivis. Pas de synchronisation en double avec un clic (`syncInFlight`)
-- [ ] Jeton Spotify révoqué : synchronisation arrêtée pour ce compte jusqu'à la reconnexion, état visible ;
+- [x] Jeton Spotify révoqué : synchronisation arrêtée pour ce compte jusqu'à la reconnexion, état visible ;
   erreur SoundCloud : réessai à l'heure suivante seulement
-- [ ] Bilan de la dernière synchronisation par compte (date, playlists changées, morceaux ajoutés, sources en
+- [x] Bilan de la dernière synchronisation par compte (date, playlists changées, morceaux ajoutés, sources en
   erreur), en mémoire ; journaux
-- [ ] Route BFF et messages d'erreur (`lib/errors.ts`)
+- [x] Route BFF et messages d'erreur (`lib/errors.ts`)
 
 ## Frontend
 
-- [ ] Page d'un set : interrupteur « Follow the source playlists », liste des sources (retrait possible),
+- [x] Page d'un set : interrupteur « Follow the source playlists », liste des sources (retrait possible),
   date de la dernière mise à jour
-- [ ] Marque « No longer in the source » sur un morceau (page du set et éditeur)
-- [ ] Bilan de la dernière synchronisation automatique (page « Sources » ou tableau de bord), compte Spotify à
+- [x] Marque « No longer in the source » sur un morceau (page du set et éditeur)
+- [x] Bilan de la dernière synchronisation automatique (page « Sources » ou tableau de bord), compte Spotify à
   reconnecter signalé
 
 ## Documentation
 
-- [ ] `docs/03-database-schema.md`, `docs/13-api.yaml`, `docs/11-guide-utilisateur.md`
-- [ ] `.env.example` (`SYNC_EVERY_MINUTES`), `docs/14-migration-raspberry.md` §6 à jour
+- [x] `docs/03-database-schema.md`, `docs/13-api.yaml`, `docs/11-guide-utilisateur.md`
+- [x] `.env.example` (`SYNC_EVERY_MINUTES`), `docs/14-migration-raspberry.md` §6 à jour
 
 ## Tests
 
-- [ ] Nouveaux morceaux ajoutés à la fin, dans l'ordre, sans doublon ; Spotify + SoundCloud mélangés
-- [ ] Morceau retiré de la source : gardé et marqué ; morceau retiré à la main : jamais remis
-- [ ] Set non suivi : inchangé ; source illisible : rien de retiré, les autres sources mises à jour
-- [ ] Minuteur (horloge simulée) : comptes l'un après l'autre, pas de synchronisation en double, jeton révoqué
-- [ ] Parcours E2E : suivre un set, ajouter un morceau à la source (faux Spotify), « Refresh », le morceau arrive
-- [ ] `./quick_start.sh test` et `e2e`
+- [x] Nouveaux morceaux ajoutés à la fin, dans l'ordre, sans doublon ; Spotify + SoundCloud mélangés
+- [x] Morceau retiré de la source : gardé et marqué ; morceau retiré à la main : jamais remis
+- [x] Set non suivi : inchangé ; source illisible : rien de retiré, les autres sources mises à jour
+- [x] Minuteur (horloge simulée) : comptes l'un après l'autre, pas de synchronisation en double, jeton révoqué
+- [x] Parcours E2E : suivre un set, ajouter un morceau à la source (faux Spotify), « Refresh », le morceau arrive
+- [x] `./quick_start.sh test` et `e2e`
 - [ ] Essai réel : ajouter un son à une vraie playlist Spotify, attendre le minuteur, le voir dans le set
+
+## Bilan (2026-12-07)
+
+- Backend : `setFollowService.js` (mise à jour d'un set suivi), `syncScheduler.js` (minuteur, bilan en mémoire),
+  route `GET /api/sync` ; `PATCH /api/meta-playlists/:id` et `DELETE /api/meta-playlists/:id/sources/:platform/:id`
+- Les sets suivis sont aussi mis à jour au clic sur « Refresh Spotify » / « Refresh SoundCloud », au démarrage
+  (après la relecture de SoundCloud) et dès qu'on coche « Follow the source playlists »
+- Le premier passage du minuteur a lieu un intervalle après le démarrage ; `SYNC_EVERY_MINUTES` vaut 5 au minimum
+- Tests : 371 backend (30 nouveaux), 22 E2E (2 nouveaux ; le backend E2E a maintenant un faux Spotify, avec un
+  port de contrôle 4101 pour changer une playlist)
+- Migration vérifiée sur une copie de la vraie base : les 2 sets existants n'ont pas de source connue, refaire
+  « Add a playlist » pour les suivre
+- Reste : l'essai réel (`SYNC_EVERY_MINUTES` à régler dans `backend/.env`)

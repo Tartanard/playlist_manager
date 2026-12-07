@@ -9,6 +9,7 @@ const spotifyService = require('../services/spotifyService');
 const { syncUserPlaylists, syncPlaylistTracks } = require('../services/spotifySyncService');
 const soundcloudService = require('../services/soundcloudService');
 const library = require('../services/soundcloudLibrary');
+const follow = require('../services/setFollowService');
 const { fold } = require('../utils/text');
 
 const { PLATFORM, SpotifyError } = spotifyService;
@@ -72,6 +73,7 @@ router.get('/search', (req, res, next) => {
 
 /**
  * GET /api/playlists/spotify[?refresh=true]
+ * After a sync, the sets that follow their sources are updated (stats.sets).
  * -> { playlists, lastSyncedAt, synced, stats? }
  */
 router.get('/spotify', async (req, res, next) => {
@@ -81,7 +83,7 @@ router.get('/spotify', async (req, res, next) => {
 
         let stats = null;
         if (wantsRefresh(req) || !playlistModel.getLastSync(userId, PLATFORM)) {
-            stats = await syncUserPlaylists(userId);
+            stats = { ...(await syncUserPlaylists(userId)), sets: follow.updateUser(userId) };
         }
 
         res.json({
@@ -127,10 +129,16 @@ router.get('/spotify/:id/tracks', async (req, res, next) => {
 
 /* SoundCloud: no account. The user gives links; the content is read from SoundCloud into memory. */
 
-/** GET /api/playlists/soundcloud[?refresh=true] -> { profile, playlists, loading, lastSyncedAt, error } */
+/**
+ * GET /api/playlists/soundcloud[?refresh=true] -> { profile, playlists, loading, lastSyncedAt, error }
+ * A refresh reads the tracks in the background, then updates the sets that follow their sources.
+ */
 router.get('/soundcloud', async (req, res, next) => {
     try {
-        res.json(await library.list(req.user.id, wantsRefresh(req)));
+        const refresh = wantsRefresh(req);
+        const result = await library.list(req.user.id, refresh);
+        if (refresh) follow.afterSoundcloudLoad(req.user.id);
+        res.json(result);
     } catch (error) {
         next(error);
     }

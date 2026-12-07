@@ -3,6 +3,7 @@ const library = require('./soundcloudLibrary');
 const localFiles = require('./localFiles');
 const playlistModel = require('../models/playlistModel');
 const { syncPlaylistTracks } = require('./spotifySyncService');
+const follow = require('./setFollowService');
 
 const SOUNDCLOUD = 'soundcloud';
 const LOCAL = localFiles.PLATFORM;
@@ -26,6 +27,7 @@ class MetaPlaylistError extends Error {
 const invalid = (message) => new MetaPlaylistError(message, 400, 'invalid_body');
 const notFound = () => new MetaPlaylistError('Meta-playlist not found', 404, 'playlist_not_found');
 const notInPlaylist = () => new MetaPlaylistError('This track is not in the meta-playlist', 404, 'not_in_playlist');
+const notASource = () => new MetaPlaylistError('This playlist is not a source of the set', 404, 'source_not_in_set');
 
 /** The meta-playlist, only if it belongs to the user */
 function get(userId, playlistId) {
@@ -115,7 +117,8 @@ function spotifySource(userId, id) {
  * The tracks of the user's playlists, source after source, each in its own order. A playlist never
  * read is read now. One unreadable source refuses them all.
  * @param {Array<{platform: string, id: string}>} sources - platform playlists
- * @returns {Promise<Array<{platform: string, id: string}>>} may contain duplicates
+ * @returns {Promise<Array<{platform: string, id: string, trackIds: string[]}>>} each source with
+ *   its track ids (may contain duplicates)
  */
 async function readSources(userId, sources) {
     const soundcloudTracks = new Map(); // source id -> track refs
@@ -136,10 +139,17 @@ async function readSources(userId, sources) {
     }
 
     // The Spotify cache is read once every source is loaded: a sync running meanwhile may have changed it
-    return sources.flatMap(({ platform, id }) => (platform === SOUNDCLOUD
-        ? soundcloudTracks.get(id)
-        : playlistModel.getPlaylistTracks(spotifySource(userId, id).id).map((t) => ({ platform, id: t.id }))));
+    return sources.map(({ platform, id }) => ({
+        platform,
+        id,
+        trackIds: platform === SOUNDCLOUD
+            ? soundcloudTracks.get(id).map((t) => t.id)
+            : playlistModel.getPlaylistTracks(spotifySource(userId, id).id).map((t) => t.id)
+    }));
 }
+
+/** The tracks of the sources read, in order */
+const tracksOf = (read) => read.flatMap(({ platform, trackIds }) => trackIds.map((id) => ({ platform, id })));
 
 /** body: { name, description?, sources?, tracks? }. The tracks of the sources come first. */
 async function create(userId, body) {
@@ -148,19 +158,39 @@ async function create(userId, body) {
     const sources = parseSources(body.sources ?? []);
     await assertKnown(userId, parsed);
     const refs = await identifyFiles(parsed);
-    const fromSources = await readSources(userId, sources);
-    return model.find(userId, model.create(userId, details, [...fromSources, ...refs]));
+    const read = await readSources(userId, sources);
+    return model.find(userId, model.create(userId, details, [...tracksOf(read), ...refs], read));
 }
 
-/** Append the tracks of other playlists. body: { sources } */
+/** Append the tracks of other playlists, which become sources of the set. body: { sources } */
 async function addSources(userId, playlistId, body) {
     get(userId, playlistId);
     const sources = parseSources(body?.sources);
     if (!sources.length) throw invalid('sources is empty');
-    const refs = await readSources(userId, sources);
+    const read = await readSources(userId, sources);
     get(userId, playlistId); // it may have been deleted while the sources were read
-    const result = model.addTracks(Number(playlistId), refs);
+    const result = model.addFromSources(Number(playlistId), read, tracksOf(read));
     return { playlist: model.find(userId, playlistId), ...result };
+}
+
+/**
+ * Follow the source playlists, or stop. Following starts with an update, so that the tracks added to
+ * the sources since the set was made come in now. body: { followSources }
+ * @returns {{playlist, added: number, marked: number}}
+ */
+function setFollow(userId, playlistId, body) {
+    get(userId, playlistId);
+    if (typeof body?.followSources !== 'boolean') throw invalid('followSources must be true or false');
+    model.setFollow(Number(playlistId), body.followSources);
+    const { added, marked } = body.followSources ? follow.updateSet(userId, Number(playlistId)) : { added: 0, marked: 0 };
+    return { playlist: get(userId, playlistId), added, marked };
+}
+
+/** Forget a source playlist: the set keeps its tracks, but no longer follows it */
+function removeSource(userId, playlistId, source) {
+    get(userId, playlistId);
+    if (!model.removeSource(Number(playlistId), source)) throw notASource();
+    return get(userId, playlistId);
 }
 
 async function addTracks(userId, playlistId, body) {
@@ -212,7 +242,7 @@ async function detail(userId, playlistId) {
                 : null
         };
     });
-    return { playlist, tracks, soundcloudLoading: memory.loading };
+    return { playlist, sources: follow.describeSources(userId, Number(playlistId)), tracks, soundcloudLoading: memory.loading };
 }
 
 /** Replace the name and description */
@@ -246,5 +276,6 @@ function moveTrack(userId, playlistId, body) {
 }
 
 module.exports = {
-    list: model.list, create, addTracks, addSources, detail, update, remove, removeTrack, moveTrack, MetaPlaylistError
+    list: model.list, create, addTracks, addSources, setFollow, removeSource, detail, update, remove, removeTrack, moveTrack,
+    MetaPlaylistError
 };

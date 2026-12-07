@@ -218,6 +218,40 @@ function initDatabase() {
         )
     `);
 
+    // --------------------------------------------------- Sprint 16 additions --
+
+    // A set can follow its source playlists: their new tracks are appended at each sync
+    addColumnIfMissing('playlists', 'follow_sources', 'BOOLEAN DEFAULT 0');
+    // When the set was last compared with its sources
+    addColumnIfMissing('playlists', 'sources_synced_at', 'DATETIME');
+    // A track that left every source it came from: kept in the set, marked (NULL = not marked)
+    addColumnIfMissing('meta_playlist_tracks', 'source_removed_at', 'DATETIME');
+
+    // The platform playlists a set was made from (identifiers only, SoundCloud too)
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS meta_playlist_sources (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            playlist_id INTEGER NOT NULL,
+            platform TEXT NOT NULL,
+            external_id TEXT NOT NULL,
+            position INTEGER NOT NULL,
+            added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            synced_at DATETIME,
+            FOREIGN KEY (playlist_id) REFERENCES playlists(id) ON DELETE CASCADE,
+            UNIQUE(playlist_id, platform, external_id)
+        )
+    `);
+
+    // The track ids of each source at its last comparison (the platform is the source's)
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS meta_playlist_source_tracks (
+            source_id INTEGER NOT NULL,
+            external_id TEXT NOT NULL,
+            PRIMARY KEY (source_id, external_id),
+            FOREIGN KEY (source_id) REFERENCES meta_playlist_sources(id) ON DELETE CASCADE
+        )
+    `);
+
     logger.info('[DB] Database initialized successfully!');
 }
 

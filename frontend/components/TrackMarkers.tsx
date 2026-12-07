@@ -8,6 +8,13 @@ export const NotFound = () => (
   </Badge>
 );
 
+/** A track that left the source playlists it came from: kept in the set, marked */
+export const SourceRemoved = () => (
+  <Badge tone="warning" title="This track was removed from its source playlist. It stays in the set: remove it by hand if you want.">
+    No longer in the source
+  </Badge>
+);
+
 /** A platform track whose audio was downloaded from YouTube; links to the video */
 export function Downloaded({ download }: { download: TrackDownload }) {
   if (!download.available) {

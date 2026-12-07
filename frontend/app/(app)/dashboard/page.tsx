@@ -13,13 +13,9 @@ import { useSpotifyAuth } from "@/hooks/useSpotifyAuth";
 import { useSpotifyPlaylists } from "@/hooks/useSpotifyPlaylists";
 import { useSoundCloudPlaylists } from "@/hooks/useSoundCloudPlaylists";
 import { useSearch } from "@/hooks/useSearch";
+import { formatDate } from "@/lib/dates";
 import { platformNames } from "@/lib/platforms";
 import { sortPlaylists, type PlaylistSort } from "@/lib/sort";
-
-function formatDate(iso: string | null) {
-  if (!iso) return null;
-  return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-}
 
 export default function DashboardPage() {
   const router = useRouter();

@@ -1,11 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { E2E_APP_URL, E2E_SECRET } from "./e2e/env";
+import { E2E_APP_URL, E2E_CONTROL_URL, E2E_SECRET } from "./e2e/env";
 
 /**
  * Browser tests on the whole application (production build), on its own ports and database,
- * without any call to Spotify or SoundCloud. Run with: npm run test:e2e
+ * without any call to Spotify (a fake stands for it) or SoundCloud. Run with: npm run test:e2e
  */
 const BACKEND_PORT = 4100;
 const shared = { INTERNAL_API_SECRET: "e2e-internal-secret" };
@@ -26,6 +26,7 @@ export default defineConfig({
         NODE_ENV: "production",
         LOG_LEVEL: "warn",
         PORT: String(BACKEND_PORT),
+        E2E_CONTROL_PORT: String(new URL(E2E_CONTROL_URL).port),
         DB_PATH: path.join(tmpdir(), "playlist-finder-e2e.db"),
         ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
         SPOTIFY_CLIENT_ID: "e2e",

@@ -19,12 +19,13 @@
 | 13 | Lecteur audio | ✅ Essai réel fait | [suivi](DONE/2026-11-29_21-44-18_sprint13-lecteur-audio.md) |
 | 14 | Sons téléchargés dans les sets | ✅ Essai réel fait | [suivi](DONE/2026-11-29_21-47-04_sprint14-sons-telecharges-dans-les-sets.md) |
 | 15 | Morceaux d'un set retrouvés et téléchargés sur YouTube | ✅ Essai réel fait | [suivi](DONE/2026-12-07_12-00-00_sprint15-youtube-auto.md) |
+| 16 | Synchronisation automatique, sets qui suivent leurs sources | 🔄 Développé et testé, essai réel à faire | [suivi](TODO/2026-12-07_19-53-17_sprint16-synchronisation-automatique.md) |
 
 Hors sprint (2026-12-07) : noms des téléchargements sans suffixe d'id, docs rangées (voir le backlog).
 
 ## Prochaines étapes
 
-1. Sprint 16 : synchronisation automatique (playlists rafraîchies, sets qui suivent leurs sources) —
+1. Sprint 16 : essai réel de la synchronisation automatique (`SYNC_EVERY_MINUTES` dans `backend/.env`) —
    [fiche](TODO/2026-12-07_19-53-17_sprint16-synchronisation-automatique.md)
 2. Sprint 17 : bibliothèque de sons et annotations
 3. Sprint 18 : BPM et tonalité automatiques

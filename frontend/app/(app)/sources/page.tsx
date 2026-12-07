@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { AutoSyncStatus } from "@/components/AutoSyncStatus";
 import { Button } from "@/components/ui/Button";
 import { ConnectionStatus } from "@/components/ConnectionStatus";
 import { ErrorBanner } from "@/components/ErrorBanner";
@@ -47,6 +48,8 @@ export default function SourcesPage() {
 
       {soundcloud.error && <ErrorBanner error={soundcloud.error} onRetry={soundcloud.retry} />}
       <SoundCloudPanel soundcloud={soundcloud} disabled={!session} />
+
+      <AutoSyncStatus enabled={Boolean(session)} onReconnect={login} reconnectDisabled={busy} />
     </main>
   );
 }

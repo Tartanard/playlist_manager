@@ -24,7 +24,7 @@ router.post('/', async (req, res) => {
     res.status(201).json({ playlist: await metaPlaylists.create(req.user.id, req.body) });
 });
 
-/** GET /api/meta-playlists/:id -> { playlist, tracks, soundcloudLoading } */
+/** GET /api/meta-playlists/:id -> { playlist, sources, tracks, soundcloudLoading } */
 router.get('/:id', async (req, res) => {
     res.json(await metaPlaylists.detail(req.user.id, req.params.id));
 });
@@ -37,6 +37,17 @@ router.post('/:id/tracks', async (req, res) => {
 /** POST /api/meta-playlists/:id/sources  { sources: [playlists] } -> { playlist, added, duplicates } */
 router.post('/:id/sources', async (req, res) => {
     res.json(await metaPlaylists.addSources(req.user.id, req.params.id, req.body));
+});
+
+/** DELETE /api/meta-playlists/:id/sources/:platform/:sourceId -> { playlist }   (its tracks stay in the set) */
+router.delete('/:id/sources/:platform/:sourceId', (req, res) => {
+    const { id, platform, sourceId } = req.params;
+    res.json({ playlist: metaPlaylists.removeSource(req.user.id, id, { platform, id: sourceId }) });
+});
+
+/** PATCH /api/meta-playlists/:id  { followSources } -> { playlist, added, marked }   (following starts with an update) */
+router.patch('/:id', (req, res) => {
+    res.json(metaPlaylists.setFollow(req.user.id, req.params.id, req.body));
 });
 
 /** PUT /api/meta-playlists/:id  { name, description? } -> { playlist } */

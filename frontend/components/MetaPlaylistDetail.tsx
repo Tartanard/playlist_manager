@@ -8,7 +8,8 @@ import { ErrorBanner } from "@/components/ErrorBanner";
 import { TrackListSkeleton } from "@/components/Skeleton";
 import { trackLabel } from "@/components/PlaylistCard";
 import { TrackItem } from "@/components/TrackItem";
-import { Downloaded, NotFound } from "@/components/TrackMarkers";
+import { SetSources } from "@/components/SetSources";
+import { Downloaded, NotFound, SourceRemoved } from "@/components/TrackMarkers";
 import { YoutubePanel } from "@/components/YoutubePanel";
 import { useApiData } from "@/hooks/useApiData";
 import { useYoutubeRun } from "@/hooks/useYoutubeRun";
@@ -79,6 +80,7 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
               Reading SoundCloud tracks…
             </p>
           )}
+          <SetSources playlist={data.playlist} sources={data.sources} onChanged={retry} />
           <YoutubePanel
             run={youtube.run}
             error={youtube.error}
@@ -95,6 +97,7 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
                 <li key={trackKey(track)}>
                   <TrackItem number={i + 1} showPlatform track={displayTrack(track, data.soundcloudLoading)}>
                     {isMissingFile(track) && <NotFound />}
+                    {track.sourceRemoved && <SourceRemoved />}
                     {track.download && <Downloaded download={track.download} />}
                   </TrackItem>
                 </li>
