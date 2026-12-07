@@ -42,7 +42,7 @@ Bienvenue dans la documentation complète du projet Playlist Finder.
    - Limitations légales (téléchargement)
 
 7. **[07-roadmap.md](./07-roadmap.md)**
-   - Planning détaillé des sprints 1 à 18 (MVP puis phase DJ)
+   - Planning détaillé des sprints 1 à 19 (MVP puis phase DJ)
    - Timeline résumée
    - Backlog post-MVP
 

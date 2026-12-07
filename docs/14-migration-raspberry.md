@@ -185,7 +185,7 @@ Toutes les heures, c'est très peu pour Spotify (grâce au `snapshot_id`) et rai
 chez vous, avec une adresse IP résidentielle : YouTube bloque beaucoup moins qu'avec un serveur dans un centre
 de données.
 
-### Ce qu'il faut développer (sprint à planifier, après le Sprint 15)
+### Ce qu'il faut développer (Sprint 16, niveaux 1 et 2 ; le niveau 3 viendra plus tard)
 
 Trois niveaux, chacun utile seul :
 
@@ -224,5 +224,5 @@ ajoutés, téléchargés, échecs), et les erreurs dans les journaux.
 - [ ] Services systemd activés ; vérifier qu'ils redémarrent après `sudo reboot`
 - [ ] Essai réel : connexion Spotify depuis le PC et le téléphone, Refresh, téléchargement, lecture audio
 - [ ] Mise à jour hebdomadaire de yt-dlp ; copie des sauvegardes hors du Pi
-- [ ] Sprint « synchronisation automatique » (section 6) planifié dans `docs/07-roadmap.md`
+- [x] Sprint « synchronisation automatique » (section 6) planifié dans `docs/07-roadmap.md` (Sprint 16)
 - [ ] Mettre à jour `docs/12-deploiement.md` une fois la migration faite

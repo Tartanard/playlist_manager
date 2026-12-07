@@ -286,7 +286,7 @@
 
 ---
 
-## Phase DJ : retrouver et trier les sons (sprints 11 à 17)
+## Phase DJ : retrouver et trier les sons (sprints 11 à 19)
 
 ### Sprint 11 : style et structure
 - [x] Thème sombre par défaut, couleurs en variables, police Geist
@@ -311,15 +311,23 @@
 - [x] Recherche YouTube par yt-dlp (sans API), choix automatique par la durée, téléchargement
 - [x] Fichier lié au morceau du set, lien YouTube affiché
 
-### Sprint 16 : bibliothèque de sons
+### Sprint 16 : synchronisation automatique
+Fiche : `docs/suivi/TODO/2026-12-07_19-53-17_sprint16-synchronisation-automatique.md`
+- [ ] Playlists Spotify et SoundCloud rafraîchies par un minuteur du backend (`SYNC_EVERY_MINUTES`)
+- [ ] Sources d'un set gardées ; suivi activé set par set : nouveaux morceaux ajoutés à la fin
+- [ ] Morceau retiré d'une source gardé et marqué ; morceau retiré à la main jamais remis
+- [ ] Bilan de la dernière synchronisation, compte Spotify à reconnecter signalé
+- [ ] Essai réel
+
+### Sprint 17 : bibliothèque de sons
 - [ ] Tableau de tous les sons (fichiers locaux compris), tri et filtres
 - [ ] Genre, BPM, tonalité, tags, note et énergie ; tap tempo
 - [ ] Playlists dans la barre latérale (filtre de la bibliothèque)
 
-### Sprint 17 : BPM et tonalité automatiques
+### Sprint 18 : BPM et tonalité automatiques
 - [ ] Test de couverture (ReccoBeats), puis intégration
 
-### Sprint 18 : préparation des sets
+### Sprint 19 : préparation des sets
 - [ ] Panneau de set à côté de la bibliothèque, repères d'enchaînement
 
 ---

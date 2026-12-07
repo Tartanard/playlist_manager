@@ -24,9 +24,11 @@ Hors sprint (2026-12-07) : noms des téléchargements sans suffixe d'id, docs ra
 
 ## Prochaines étapes
 
-1. Sprint 16 : bibliothèque de sons et annotations
-2. Sprint 17 : BPM et tonalité automatiques
-3. Sprint 18 : préparation des sets
+1. Sprint 16 : synchronisation automatique (playlists rafraîchies, sets qui suivent leurs sources) —
+   [fiche](TODO/2026-12-07_19-53-17_sprint16-synchronisation-automatique.md)
+2. Sprint 17 : bibliothèque de sons et annotations
+3. Sprint 18 : BPM et tonalité automatiques
+4. Sprint 19 : préparation des sets
 
 ## Limites connues
 
