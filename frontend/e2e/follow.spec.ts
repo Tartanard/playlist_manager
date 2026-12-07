@@ -14,14 +14,17 @@ test("a followed set gets the new tracks of its source after a Refresh", async (
   await expect(page.getByRole("heading", { name: "Beach" })).toBeVisible();
   await expect(rows(page)).toHaveCount(2);
 
-  // the source is remembered; following it is off by default
+  // the source is remembered and followed by default; the switch turns it off and on again
   const sources = page.getByRole("region", { name: "Source playlists" });
   await expect(sources.getByRole("link", { name: "Garden party" })).toBeVisible();
   const follow = page.getByRole("switch", { name: "Follow the source playlists" });
-  await expect(follow).not.toBeChecked();
-  await follow.check();
   await expect(follow).toBeChecked();
   await expect(sources.getByText(/Last update:/)).toBeVisible();
+  await follow.uncheck();
+  await expect(follow).not.toBeChecked();
+  await expect(sources.getByText("The set does not change when these playlists do.")).toBeVisible();
+  await follow.check();
+  await expect(follow).toBeChecked();
 
   // a track is added to the playlist on Spotify, then "Refresh Spotify"
   const added = await request.post(`${E2E_CONTROL_URL}/spotify/garden/tracks`, {

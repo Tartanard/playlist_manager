@@ -173,7 +173,7 @@ Entretien :
   `backend/.env` (vide = désactivé, 5 au minimum). Les comptes l'un après l'autre : Spotify, SoundCloud, puis les
   sets suivis. Le premier passage a lieu un intervalle après le démarrage (au démarrage, SoundCloud est relu de
   toute façon et les sets suivis mis à jour ensuite)
-- Sets qui suivent leurs sources : interrupteur set par set, désactivé par défaut ; nouveaux morceaux ajoutés à
+- Sets qui suivent leurs sources : interrupteur set par set, activé pour un nouveau set ; nouveaux morceaux ajoutés à
   la fin ; morceau retiré d'une source gardé et marqué ; morceau retiré à la main jamais remis
   (`docs/03-database-schema.md`, « Sources d'un set »)
 - Jeton Spotify révoqué : synchronisation arrêtée pour ce compte jusqu'à la reconnexion, signalé sur « Sources » ;

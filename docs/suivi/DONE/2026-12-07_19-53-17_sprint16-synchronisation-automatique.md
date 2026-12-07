@@ -6,7 +6,8 @@ leurs nouveaux morceaux y arrivent sans clic. Plan d'origine : `docs/14-migratio
 ## Règles (retenues le 2026-12-07)
 
 - **Suivi set par set** : un interrupteur « Follow the source playlists » sur chaque set ; un set préparé à la
-  main ne change jamais tout seul. Désactivé par défaut.
+  main ne change jamais tout seul. Désactivé par défaut au départ ; activé par défaut pour les nouveaux sets
+  depuis le 2026-12-07 (après l'essai réel), on le décoche pour figer un set.
 - **Nouveaux morceaux** d'une source suivie : ajoutés à la fin du set, dans l'ordre de la source, sans doublon
   (même règle qu'à l'ajout d'une playlist, Sprint 8 bis).
 - **Morceau retiré d'une source** : gardé dans le set, marqué « No longer in the source » ; on le retire à la main.
@@ -89,3 +90,5 @@ leurs nouveaux morceaux y arrivent sans clic. Plan d'origine : `docs/14-migratio
   YouTube indique quand le set attend dans la file. `RATE_LIMIT_API` relevé pour l'E2E ; 383 tests backend, 24 E2E
 - Essai réel (2026-12-07) : set « test » suivant 2 vraies playlists Spotify ; 4 sons ajoutés aux sources sont
   arrivés à la fin du set (19:21 à 19:53 UTC), dans l'ordre, sans doublon. `SYNC_EVERY_MINUTES=5` dans `backend/.env`
+- Après l'essai réel : un nouveau set suit ses sources par défaut (on décoche pour le figer) ; les sets d'avant
+  gardent leur réglage. La fixture E2E supprime les sets créés par chaque test ; 384 tests backend, 24 E2E

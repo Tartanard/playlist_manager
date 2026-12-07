@@ -211,7 +211,7 @@ CREATE TABLE meta_playlist_tracks (
 Les playlists Spotify ou SoundCloud dont un set est fait, enregistrées à la création et par « Add a playlist »
 (une source ajoutée de nouveau garde sa place). Pour chacune, un instantané des identifiants de ses morceaux à la
 dernière comparaison (que des identifiants, SoundCloud compris). Deux colonnes de `playlists` s'y ajoutent :
-`follow_sources` (le set suit ses sources, 0 par défaut) et `sources_synced_at` (dernière mise à jour, ISO).
+`follow_sources` (le set suit ses sources ; 0 pour la colonne et les sets d'avant, mis à 1 à la création d'un set) et `sources_synced_at` (dernière mise à jour, ISO).
 
 Mise à jour d'un set suivi, après chaque synchronisation (`backend/src/services/setFollowService.js`) :
 

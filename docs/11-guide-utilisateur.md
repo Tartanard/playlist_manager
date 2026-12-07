@@ -39,11 +39,12 @@ Playlist Finder.
 3. « Edit » : renommer, ajouter, retirer, glisser un morceau par sa poignée (au clavier : espace, flèches,
    espace), supprimer le set
 
-Par défaut, c'est une copie : il ne suit pas les changements des playlists d'origine. Pour qu'il les suive,
-cocher « Follow the source playlists » sur la page du set (panneau « Source playlists ») :
+Par défaut, un nouveau set suit les playlists d'origine (« Follow the source playlists » coché sur la page du
+set, panneau « Source playlists ») ; décocher pour en faire une simple copie qui ne change plus. Tant qu'il les
+suit :
 
 - les nouveaux morceaux de ces playlists arrivent à la fin du set, à chaque « Refresh » et à chaque
-  synchronisation automatique ; en cochant, ceux ajoutés depuis la création du set arrivent tout de suite
+  synchronisation automatique ; en recochant, ceux ajoutés pendant que le suivi était coupé arrivent tout de suite
 - après chaque « Refresh » et chaque synchronisation automatique, les morceaux du set sans fichier sont
   téléchargés depuis YouTube en arrière-plan (comme « Download from YouTube », un set après l'autre, au format
   du dernier téléchargement du set) ; un morceau sans vidéo trouvée n'est pas recherché à nouveau.

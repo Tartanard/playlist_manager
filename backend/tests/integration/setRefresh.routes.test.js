@@ -41,7 +41,7 @@ function spotifyHas(content) {
 async function makeSet({ followIt = true } = {}) {
     const { id } = (await request(app).post('/api/meta-playlists').set(asUser(me))
         .send({ name: followIt ? 'Followed' : 'Manual', sources: [sp('p1')] }).expect(201)).body.playlist;
-    if (followIt) await request(app).patch(`/api/meta-playlists/${id}`).set(asUser(me)).send({ followSources: true }).expect(200);
+    if (!followIt) await request(app).patch(`/api/meta-playlists/${id}`).set(asUser(me)).send({ followSources: false }).expect(200);
     return id;
 }
 

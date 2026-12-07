@@ -156,7 +156,7 @@ paths:
       responses: { "200": { $ref: "#/components/responses/ok" } }
     patch:
       summary: "Suivre ses sources ou non : {playlist, added, marked}"
-      description: Activer le suivi fait tout de suite une mise à jour (added, marked).
+      description: Un nouveau set suit ses sources (followSources true). Activer le suivi fait tout de suite une mise à jour (added, marked).
       requestBody:
         content:
           application/json:

@@ -99,11 +99,13 @@ const addFromSources = db.transaction((playlistId, sources, refs) => {
     return addTracks(playlistId, refs);
 });
 
-/** Create a meta-playlist and its first tracks (single transaction) -> its id */
+/** Create a meta-playlist and its first tracks (single transaction) -> its id.
+ *  A new set follows its sources: it was just compared with them. */
 const create = db.transaction((userId, { name, description }, refs, sources = []) => {
     const { lastInsertRowid } = db
-        .prepare("INSERT INTO playlists (user_id, platform, name, description, is_meta) VALUES (?, 'meta', ?, ?, 1)")
-        .run(userId, name, description);
+        .prepare(`INSERT INTO playlists (user_id, platform, name, description, is_meta, follow_sources, sources_synced_at)
+                  VALUES (?, 'meta', ?, ?, 1, 1, ?)`)
+        .run(userId, name, description, new Date().toISOString());
     const id = Number(lastInsertRowid);
     saveSources(id, sources);
     addTracks(id, refs);

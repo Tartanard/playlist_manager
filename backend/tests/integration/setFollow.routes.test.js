@@ -96,7 +96,7 @@ async function followedSet({ sources = [sp('p1'), sc('111')], followIt = true } 
         await request(app).post('/api/playlists/soundcloud').set(asUser(me)).send({ url: SET_URL }).expect(201);
     }
     const { id } = (await create({ name: 'Set', sources }).expect(201)).body.playlist;
-    if (followIt) await setFollow(id, true).expect(200);
+    if (!followIt) await setFollow(id, false).expect(200); // a new set follows its sources
     return id;
 }
 
@@ -106,7 +106,7 @@ describe('sources of a set', () => {
         await addSources(id, [sp('p2')]).expect(200);
 
         const res = await detail(id).expect(200);
-        expect(res.body.playlist).toMatchObject({ followSources: false, sourcesSyncedAt: null });
+        expect(res.body.playlist).toMatchObject({ followSources: false });
         expect(res.body.sources).toEqual([
             expect.objectContaining({ platform: 'spotify', id: 'p1', name: 'Playlist p1', available: true }),
             expect.objectContaining({ platform: 'soundcloud', id: '111', name: 'Mix', available: true }),
@@ -137,6 +137,14 @@ describe('sources of a set', () => {
 });
 
 describe('PATCH followSources', () => {
+    test('a new set follows its sources by default', async () => {
+        const { playlist } = (await create({ name: 'New', sources: [sp('p1')] }).expect(201)).body;
+        expect(playlist.followSources).toBe(true);
+        expect(playlist.sourcesSyncedAt).not.toBeNull();
+        const manual = (await create({ name: 'By hand' }).expect(201)).body.playlist;
+        expect(manual.followSources).toBe(true); // nothing to follow until "Add a playlist"
+    });
+
     test('needs a boolean, and only on a set of the user', async () => {
         const id = await followedSet({ sources: [sp('p1')], followIt: false });
         await setFollow(id, 'yes').expect(400, /followSources/);

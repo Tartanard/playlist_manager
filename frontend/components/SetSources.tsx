@@ -107,12 +107,12 @@ export function SetSources({ playlist, sources, onChanged }: Props) {
 
       {sources.length === 0 ? (
         <p className="text-sm text-muted">
-          {following ? "Nothing to follow: this set has no known source playlist. " : "No source playlist is known. "}
-          Sets made before the automatic sync do not remember theirs: use “Add a playlist” in{" "}
+          This set has no known source playlist yet: the playlists added with “Add a playlist” in{" "}
           <Link href={`/meta/${playlist.id}/edit`} className="underline">
             Edit
           </Link>{" "}
-          with the same playlists (the tracks already in the set are not added twice).
+          become its sources. A set made before the automatic sync does not remember its own: add the same playlists
+          again (the tracks already in the set are not added twice).
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-line">
