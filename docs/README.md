@@ -57,6 +57,7 @@ Bienvenue dans la documentation complète du projet Playlist Finder.
 10. **[12-deploiement.md](./12-deploiement.md)** : déploiement en local, sauvegarde
 11. **[13-api.yaml](./13-api.yaml)** : API du backend (OpenAPI)
 12. **[14-migration-raspberry.md](./14-migration-raspberry.md)** : étude de migration vers un Raspberry Pi, synchronisation horaire
+13. **[15-application-windows.md](./15-application-windows.md)** : application Windows (.exe) avec Electron, construction et limites
 
 ## Suivi et archive
 

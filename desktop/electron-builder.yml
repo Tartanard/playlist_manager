@@ -1,0 +1,33 @@
+appId: app.playlistfinder.desktop
+productName: Playlist Finder
+copyright: Playlist Finder
+directories:
+  output: dist
+# the code of the application itself (the servers come as extra resources, outside the archive)
+files:
+  - main.js
+  - preload.js
+  - lib/**
+  - renderer/**
+  - assets/icon.png
+  - package.json
+# build/ holds backend, frontend and bin. One folder, because electron-builder never copies a node_modules
+# that sits at the root of what it copies (the ones below it are kept)
+extraResources:
+  - { from: build, to: servers }
+# no native module in the application itself
+npmRebuild: false
+win:
+  icon: assets/icon.png
+  target:
+    - { target: nsis, arch: [x64] }
+    - { target: portable, arch: [x64] }
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Playlist-Finder-Setup-${version}.${ext}
+portable:
+  artifactName: Playlist-Finder-${version}-portable.${ext}
+linux:
+  target: dir
