@@ -65,8 +65,9 @@ const backend = path.join(build, "backend");
 mkdirSync(backend);
 cpSync(path.join(root, "backend", "src"), path.join(backend, "src"), { recursive: true });
 for (const file of ["package.json", "package-lock.json"]) cpSync(path.join(root, "backend", file), path.join(backend, file));
-run("npm", ["ci", "--omit=dev"], { cwd: backend });
-// no rebuild for Electron: better-sqlite3 ships Node-API binaries for every platform
+// --ignore-scripts: better-sqlite3 would compile itself (node-gyp, Visual Studio on Windows) although it ships
+// Node-API binaries for every platform, which run on the Node of Electron as they are
+run("npm", ["ci", "--omit=dev", "--ignore-scripts"], { cwd: backend });
 
 // --- bin
 const bin = path.join(build, "bin");
