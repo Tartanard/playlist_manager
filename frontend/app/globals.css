@@ -49,8 +49,25 @@
 
 body {
   background: var(--background);
+  /* a faint accent glow in the top corner gives the flat background some depth */
+  background-image: radial-gradient(
+    60rem 28rem at 100% -8%,
+    color-mix(in oklab, var(--accent) 12%, transparent),
+    transparent
+  );
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 35%, transparent);
+}
+
+/* slimmer scrollbars that follow the theme */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 /* Small entrance animations, unless the user asked for less motion */

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { ConnectionStatus } from "@/components/ConnectionStatus";
+import { BrandMark } from "@/components/ui/Brand";
 import { SpotifyIcon } from "@/components/SpotifyIcon";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSpotifyAuth } from "@/hooks/useSpotifyAuth";
@@ -11,12 +12,20 @@ export default function Home() {
   const { session, isConnected, busy, error, login, logout } = useSpotifyAuth();
 
   return (
-    <main className="relative flex flex-1 flex-col items-center justify-center gap-8 px-6 py-24 text-center">
+    <main className="relative flex flex-1 flex-col items-center justify-center gap-8 overflow-hidden px-6 py-24 text-center">
+      {/* soft glow behind the title */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/3 left-1/2 -z-10 h-[28rem] w-[28rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/20 blur-3xl"
+      />
       <div className="absolute top-3 right-4">
         <ThemeToggle />
       </div>
       <section className="flex max-w-xl flex-col items-center gap-4">
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">Playlist Finder</h1>
+        <BrandMark size={56} />
+        <h1 className="bg-gradient-to-br from-foreground to-accent bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl">
+          Playlist Finder
+        </h1>
         <p className="text-lg leading-8 text-muted">
           Find your tracks from Spotify and SoundCloud and prepare your sets in one place.
         </p>
