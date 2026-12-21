@@ -28,7 +28,8 @@ Avec Docker, yt-dlp et ffmpeg sont dans l'image (voir plus bas).
 
 ## Avec Docker Compose (installation pour n'importe qui)
 
-> Les fichiers Docker n'ont pas encore été essayés avec Docker : à faire avant de diffuser l'installation.
+> Essayé le 2026-12-21 sous Linux (WSL2) : construction, démarrage, téléchargement, sauvegarde, reprise d'une base.
+> Reste à essayer avant de diffuser l'installation : la connexion avec un vrai compte Spotify.
 
 C'est la façon d'installer l'app sur une autre machine (Linux, Windows ou macOS avec Docker Desktop,
 Raspberry Pi 64 bits). Rien d'autre à installer : Node, yt-dlp, ffmpeg et ffprobe sont dans les images.
@@ -39,6 +40,8 @@ secrets partagés entre les deux serveurs) sont créés au premier démarrage et
 
 1. Installer Docker : Docker Desktop sous Windows et macOS ; sous Ubuntu, `sudo apt install docker.io docker-compose-v2`
    puis `sudo usermod -aG docker "$USER"` et rouvrir la session (ce groupe donne des droits équivalents à root).
+   Ne pas installer en plus la version snap de Docker : les deux se disputent `/run/docker.sock`, et chacune a ses
+   propres volumes. Avec la version snap, ne pas installer l'app dans `/tmp` : les fichiers y seraient invisibles.
 2. Créer une app sur https://developer.spotify.com/dashboard, avec l'adresse de retour (Redirect URI)
    `http://127.0.0.1:3001/api/auth/spotify/callback`. En mode développement, Spotify demande d'ajouter à l'app
    les comptes qui pourront se connecter (onglet « User Management »).

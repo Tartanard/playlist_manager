@@ -265,9 +265,9 @@
 > **2026-11-29** : déploiement en local seulement pour le moment ([guide](12-deploiement.md)).
 
 ### Infrastructure
-- [ ] Dockerfile backend (écrit, avec yt-dlp et ffmpeg, pas encore construit avec Docker)
-- [ ] Dockerfile frontend (écrit, pas encore construit avec Docker)
-- [ ] Docker Compose (écrit, secrets créés au premier démarrage, pas encore lancé)
+- [x] Dockerfile backend (avec yt-dlp et ffmpeg)
+- [x] Dockerfile frontend
+- [ ] Docker Compose (secrets créés au premier démarrage ; essayé le 2026-12-21, reste la connexion avec un vrai compte Spotify)
 - [x] Variables d'environnement production
 - [ ] SSL/TLS (Let's Encrypt) — reporté
 
