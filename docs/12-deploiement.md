@@ -1,7 +1,8 @@
 # Déploiement en local
 
 L'application tourne sur cette machine et n'est accessible que d'elle (http://127.0.0.1:3001).
-Configuration dans `backend/.env` et `frontend/.env.local` (voir le README), la même que pour le développement.
+Sans Docker : configuration dans `backend/.env` et `frontend/.env.local` (voir le README), la même que pour
+le développement. Avec Docker : un seul fichier, `.env` à la racine (voir plus bas).
 
 ## Sans Docker
 
@@ -23,34 +24,68 @@ chmod +x ~/.local/bin/yt-dlp_linux
 
 Dans `backend/.env` : `DOWNLOAD_DIR` (dossier de destination ; vide = fonction désactivée) et `YTDLP_PATH`.
 Si les téléchargements se mettent à échouer, mettre à jour : `~/.local/bin/yt-dlp_linux -U`.
-La fonction n'est pas disponible avec Docker.
+Avec Docker, yt-dlp et ffmpeg sont dans l'image (voir plus bas).
 
-## Avec Docker Compose
+## Avec Docker Compose (installation pour n'importe qui)
 
-> Les fichiers Docker n'ont pas encore été essayés avec Docker (voir le suivi du Sprint 10).
+> Les fichiers Docker n'ont pas encore été essayés avec Docker : à faire avant de diffuser l'installation.
 
-Prérequis (une fois, Ubuntu) :
+C'est la façon d'installer l'app sur une autre machine (Linux, Windows ou macOS avec Docker Desktop,
+Raspberry Pi 64 bits). Rien d'autre à installer : Node, yt-dlp, ffmpeg et ffprobe sont dans les images.
+Seul fichier à écrire : `.env` à la racine, avec les clés Spotify. Les secrets (clé de chiffrement de la base,
+secrets partagés entre les deux serveurs) sont créés au premier démarrage et gardés dans le volume `data`.
+
+### Installer
+
+1. Installer Docker : Docker Desktop sous Windows et macOS ; sous Ubuntu, `sudo apt install docker.io docker-compose-v2`
+   puis `sudo usermod -aG docker "$USER"` et rouvrir la session (ce groupe donne des droits équivalents à root).
+2. Créer une app sur https://developer.spotify.com/dashboard, avec l'adresse de retour (Redirect URI)
+   `http://127.0.0.1:3001/api/auth/spotify/callback`. En mode développement, Spotify demande d'ajouter à l'app
+   les comptes qui pourront se connecter (onglet « User Management »).
+3. Récupérer le code, puis configurer et lancer :
 
 ```bash
-sudo apt install docker-compose-v2
-sudo usermod -aG docker "$USER"   # puis rouvrir la session ; ce groupe donne des droits équivalents à root
+git clone <adresse du dépôt> playlist_finder && cd playlist_finder
+cp .env.example .env              # y écrire SPOTIFY_CLIENT_ID et SPOTIFY_CLIENT_SECRET
+docker compose up -d --build      # la première construction prend plusieurs minutes
 ```
 
-Dans les deux fichiers de configuration, écrire les valeurs sans commentaire en fin de ligne.
+4. Ouvrir http://127.0.0.1:3001 (pas `localhost` : Spotify le refuse).
+
+Les fichiers audio arrivent dans `downloads/` à côté de `docker-compose.yml`, ou dans le dossier indiqué par
+`DOWNLOAD_DIR` dans `.env`. Sous Linux, les fichiers écrits appartiennent au propriétaire de ce dossier
+(ou à `PUID`/`PGID` si on les donne). L'app n'est accessible que depuis la machine elle-même.
+
+### Au quotidien
 
 ```bash
-docker compose up -d --build      # construire et lancer
 docker compose ps                 # backend doit être "healthy"
 docker compose logs -f
-docker compose down               # arrêter (la base reste dans le volume "data")
+docker compose down               # arrêter (la base et les secrets restent dans le volume "data")
+docker compose up -d              # relancer ; les conteneurs redémarrent aussi avec la machine
 ```
 
-Ne pas lancer en même temps que `quick_start.sh` : même port 3001.
+Mettre à jour l'app : `git pull` puis `docker compose up -d --build`. Mettre à jour yt-dlp, si les
+téléchargements se mettent à échouer : `docker compose build --no-cache backend && docker compose up -d`.
+
+Ne pas lancer en même temps que `quick_start.sh` : même port 3001. Ne jamais faire `docker compose down -v` :
+`-v` efface le volume `data`, donc la base et la clé de chiffrement.
+
+### Garder la clé de chiffrement
+
+Sans elle, les jetons Spotify d'une sauvegarde sont illisibles. La noter ailleurs :
+
+```bash
+docker compose exec backend cat /data/secrets.env
+```
+
+Pour réinstaller avec une ancienne base, recopier sa valeur dans `.env` (`ENCRYPTION_KEY=...`) : une valeur
+donnée dans `.env` remplace celle du volume.
 
 ### Reprendre la base existante
 
-Le conteneur a sa propre base, vide au départ. Pour y copier celle de la machine (avec la même
-`ENCRYPTION_KEY`), application arrêtée :
+Le conteneur a sa propre base, vide au départ. Pour y copier celle de l'installation sans Docker, application
+arrêtée, avec dans `.env` la même `ENCRYPTION_KEY` que dans `backend/.env` :
 
 ```bash
 ./quick_start.sh backup

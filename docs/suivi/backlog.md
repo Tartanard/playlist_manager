@@ -14,13 +14,15 @@
 
 ## Sprints 9 et 10
 - [ ] Docker (Sprint 10, reporté le 2026-11-29) : installer Compose, construire et essayer les conteneurs avec le vrai compte
-  (prérequis dans `docs/12-deploiement.md`)
+  (prérequis dans `docs/12-deploiement.md`). Fichiers revus le 2026-12-21 : seul `.env` avec les clés Spotify est à écrire,
+  les secrets sont créés au premier démarrage
+- [ ] Docker : publier les images (GitHub Container Registry) pour éviter la construction chez chacun
 - [ ] Mise en ligne : HTTPS, hébergeur, sauvegarde hors machine, monitoring
 - [ ] Images Docker : le frontend et le backend ne redémarrent pas sur un healthcheck en échec
 
 ## Téléchargement (Sprint 12)
 - [x] Revue de code et de sécurité (faite au Sprint 13)
-- [ ] Docker : ajouter yt-dlp et ffmpeg, monter le dossier de destination
+- [x] Docker : ajouter yt-dlp et ffmpeg, monter le dossier de destination (2026-12-21, pas encore essayé)
 - [ ] Vidéos privées (cookies du navigateur)
 - [ ] Historique des téléchargements conservé après redémarrage (liens et erreurs)
 - [x] Fichiers du dossier affichés après un redémarrage (bug corrigé le 2026-11-29)

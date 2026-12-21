@@ -265,9 +265,9 @@
 > **2026-11-29** : déploiement en local seulement pour le moment ([guide](12-deploiement.md)).
 
 ### Infrastructure
-- [ ] Dockerfile backend (écrit, pas encore construit avec Docker)
+- [ ] Dockerfile backend (écrit, avec yt-dlp et ffmpeg, pas encore construit avec Docker)
 - [ ] Dockerfile frontend (écrit, pas encore construit avec Docker)
-- [ ] Docker Compose (écrit, pas encore lancé)
+- [ ] Docker Compose (écrit, secrets créés au premier démarrage, pas encore lancé)
 - [x] Variables d'environnement production
 - [ ] SSL/TLS (Let's Encrypt) — reporté
 

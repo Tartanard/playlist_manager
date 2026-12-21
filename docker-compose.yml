@@ -1,31 +1,50 @@
-# Local deployment. Uses backend/.env and frontend/.env.local (see docs/12-deploiement.md).
-# Only the frontend is reachable, and only from this machine: http://127.0.0.1:3001
+# Installation with Docker: copy .env.example to .env, fill in the Spotify keys, then
+#   docker compose up -d --build
+# and open http://127.0.0.1:3001 (only reachable from this machine). See docs/12-deploiement.md.
+# The secrets are made at the first start (in the "data" volume): no other file to write.
 
 x-backend: &backend
   build: ./backend
   image: playlist-finder-backend
   restart: unless-stopped
+  environment: &backend-env
+    PUID: ${PUID:-}
+    PGID: ${PGID:-}
+    DB_PATH: /data/playlist_finder.db
 
 services:
   backend:
     <<: *backend
-    env_file: ./backend/.env
     environment:
+      <<: *backend-env
       NODE_ENV: production
       HOST: 0.0.0.0
       PORT: 4000
-      DB_PATH: /data/playlist_finder.db
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:?Write SPOTIFY_CLIENT_ID in .env (see .env.example)}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:?Write SPOTIFY_CLIENT_SECRET in .env (see .env.example)}
+      SPOTIFY_REDIRECT_URI: http://127.0.0.1:3001/api/auth/spotify/callback
+      FRONTEND_URL: http://127.0.0.1:3001
+      CORS_ORIGIN: http://127.0.0.1:3001
+      SYNC_EVERY_MINUTES: ${SYNC_EVERY_MINUTES:-}
+      DOWNLOAD_DIR: /downloads
+      YTDLP_PATH: /usr/local/bin/yt-dlp
+      # only to keep the key of an older install; otherwise made at the first start
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
     volumes:
       - data:/data
+      - shared:/shared
+      - ${DOWNLOAD_DIR:-./downloads}:/downloads
 
   backup:
     <<: *backend
     command: ["node", "scripts/backup.js", "--every", "24"]
     environment:
-      DB_PATH: /data/playlist_finder.db
+      <<: *backend-env
       BACKUP_DIR: /backups
     volumes:
       - data:/data
+      - shared:/shared
       - ./backups:/backups
     healthcheck:
       disable: true
@@ -37,10 +56,11 @@ services:
     build: ./frontend
     image: playlist-finder-frontend
     restart: unless-stopped
-    env_file: ./frontend/.env.local
     environment:
       NEXTAUTH_URL: http://127.0.0.1:3001
       BACKEND_URL: http://backend:4000
+    volumes:
+      - shared:/shared:ro
     ports:
       - "127.0.0.1:3001:3001"
     depends_on:
@@ -49,3 +69,4 @@ services:
 
 volumes:
   data:
+  shared:

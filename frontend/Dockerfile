@@ -19,6 +19,8 @@ WORKDIR /app
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
-USER node
+COPY docker/entrypoint.sh /entrypoint.sh
 EXPOSE 3001
+# reads the secrets made by the backend container, then drops its root rights (see docker/entrypoint.sh)
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["node", "server.js"]
