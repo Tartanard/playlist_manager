@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
+import { coverStyle } from "@/lib/cover";
 import { platformNames, playlistHref } from "@/lib/platforms";
 import type { Track } from "@/types/playlist";
 
@@ -32,7 +33,11 @@ export function TrackItem({ track, number, playlists, showPlatform, children }: 
         // eslint-disable-next-line @next/next/no-img-element
         <img src={track.imageUrl} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded object-cover" />
       ) : (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-foreground/10" aria-hidden="true">
+        <span
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded text-white/70"
+          style={coverStyle(`${track.title} ${track.artist}`)}
+          aria-hidden="true"
+        >
           ♪
         </span>
       )}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
+import { coverStyle } from "@/lib/cover";
 import { platformNames, playlistHref } from "@/lib/platforms";
 import type { Playlist } from "@/types/playlist";
 
@@ -12,8 +13,8 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
   const notAccessible = playlist.accessible === false;
 
   return (
-    <article className="group relative flex h-full flex-col gap-3 rounded-xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-accent">
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-foreground/10">
+    <article className="group relative flex h-full flex-col gap-3 rounded-xl border border-line bg-surface p-3 transition duration-200 hover:-translate-y-0.5 hover:border-accent/70 hover:shadow-lg hover:shadow-accent/10 focus-within:border-accent">
+      <div className="relative aspect-square overflow-hidden rounded-lg bg-foreground/10 shadow-sm">
         {playlist.imageUrl ? (
           // Spotify covers come from several CDNs: a plain <img> avoids maintaining an image allowlist
           // eslint-disable-next-line @next/next/no-img-element
@@ -21,10 +22,14 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
             src={playlist.imageUrl}
             alt=""
             loading="lazy"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-4xl text-foreground/30" aria-hidden="true">
+          <div
+            className="flex h-full w-full items-center justify-center text-5xl text-white/70 transition-transform duration-300 group-hover:scale-105"
+            style={coverStyle(playlist.name)}
+            aria-hidden="true"
+          >
             ♪
           </div>
         )}
