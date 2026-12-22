@@ -2,6 +2,7 @@ node_modules
 coverage
 tests
 .env
+*cookies*.txt
 .env.*
 *.db
 *.db-*

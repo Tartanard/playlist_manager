@@ -26,6 +26,38 @@ Dans `backend/.env` : `DOWNLOAD_DIR` (dossier de destination ; vide = fonction d
 Si les téléchargements se mettent à échouer, mettre à jour : `~/.local/bin/yt-dlp_linux -U`.
 Avec Docker, yt-dlp et ffmpeg sont dans l'image (voir plus bas).
 
+### YouTube Premium (facultatif)
+
+Avec un compte Premium, YouTube fournit de l'audio à 256 kb/s, quand il existe, au lieu d'environ 130. Sans ce
+réglage, ou si la session a expiré, les téléchargements continuent en qualité normale.
+
+> yt-dlp avertit qu'un compte utilisé ainsi peut être bloqué, temporairement ou non : éviter les gros volumes.
+> Le fichier de cookies donne accès au compte : ne pas le partager, ni le mettre dans le dossier de musique.
+> Il sert à tous les utilisateurs de l'app.
+
+1. Ouvrir une fenêtre de navigation privée, se connecter à YouTube avec le compte Premium
+2. Dans le même onglet, aller sur `https://www.youtube.com/robots.txt`
+3. Exporter les cookies de `youtube.com` au format Netscape (`cookies.txt`) avec une extension conseillée par la
+   [FAQ de yt-dlp](https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp), puis fermer la
+   fenêtre privée sans se déconnecter (sinon YouTube renouvelle les cookies, et le fichier ne marche plus)
+4. Ranger le fichier et le protéger (yt-dlp doit pouvoir le réécrire) :
+   ```bash
+   mkdir -p ~/.config/playlist-finder
+   mv CHEMIN/cookies.txt ~/.config/playlist-finder/youtube-cookies.txt
+   chmod 600 ~/.config/playlist-finder/youtube-cookies.txt
+   ```
+5. Dans `backend/.env` : `YTDLP_COOKIES_FILE=/home/MOI/.config/playlist-finder/youtube-cookies.txt`, puis relancer
+
+Avec Docker, copier plutôt le fichier dans le volume, mettre `YTDLP_COOKIES_FILE=/data/youtube-cookies.txt` dans
+`.env`, puis `docker compose up -d` :
+
+```bash
+docker compose exec -T backend sh -c 'umask 077; cat > /data/youtube-cookies.txt; chown --reference=/data /data/youtube-cookies.txt' < cookies.txt
+```
+
+La page « Downloads » dit si le fichier est utilisable, et chaque téléchargement affiche l'audio reçu
+(« AAC 256 kb/s »). Si elle demande de l'exporter à nouveau, recommencer à l'étape 1.
+
 ## Avec Docker Compose (installation pour n'importe qui)
 
 > Essayé le 2026-12-21 sous Linux (WSL2) : construction, démarrage, téléchargement, sauvegarde, reprise d'une base.

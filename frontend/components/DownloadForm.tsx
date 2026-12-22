@@ -8,7 +8,7 @@ import type { DownloadFormat, DownloadRequest } from "@/types/download";
 
 const formats: { value: DownloadFormat; label: string }[] = [
   { value: "m4a", label: "m4a (no re-encoding)" },
-  { value: "mp3", label: "mp3" },
+  { value: "mp3", label: "mp3 (re-encoded)" },
 ];
 
 type Props = {

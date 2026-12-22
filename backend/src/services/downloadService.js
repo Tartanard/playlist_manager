@@ -153,10 +153,10 @@ async function listFiles(directory) {
 
 async function list(userId) {
     const directory = downloadDirectory();
-    if (!directory) return { enabled: false, directory: null, jobs: [], files: [] };
+    if (!directory) return { enabled: false, directory: null, youtubeAccount: null, jobs: [], files: [] };
     // the jobs first: the files of a job seen as done (the last poll) are then in the folder
     const jobs = (jobsByUser.get(userId) ?? []).map(view).reverse();
-    return { enabled: true, directory, jobs, files: await listFiles(directory) };
+    return { enabled: true, directory, youtubeAccount: ytdlp.cookies().status, jobs, files: await listFiles(directory) };
 }
 
 function readRequest(body) {
@@ -207,6 +207,7 @@ function create(userId, body, onFinish, { folder } = {}) {
             status: 'queued',
             progress: 0,
             title: null,
+            source: null,
             itemIndex: null,
             itemCount: null,
             files: [],
@@ -450,6 +451,9 @@ async function runJob(record, staging) {
             onPlaylist: (title) => {
                 record.playlistTitle = title;
                 job.title = title;
+            },
+            onSource: (source) => {
+                job.source = source;
             },
             onProgress: (progress) => applyProgress(job, progress),
             onFile: (reported) => { // { filepath, videoId }

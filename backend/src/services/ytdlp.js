@@ -28,7 +28,43 @@ function executable() {
     return configured.includes('/') ? path.resolve(configured) : configured;
 }
 
+const MAX_COOKIES_SIZE = 1024 * 1024;
+
+/**
+ * YTDLP_COOKIES_FILE (optional, read at each call): the cookies of a YouTube account, exported from a
+ * browser. With YouTube Premium, YouTube then gives 256 kb/s audio.
+ * status: null (not set), 'ready', 'missing', or 'invalid' (not a cookies.txt, or signed out: yt-dlp
+ * writes the file again after each run, without the session once YouTube has ended it).
+ * Only a 'ready' file is given to yt-dlp, which would fail on a wrong one and create a missing one.
+ */
+function cookies() {
+    const configured = process.env.YTDLP_COOKIES_FILE?.trim();
+    if (!configured) return { file: null, status: null };
+    const file = path.resolve(configured);
+    try {
+        const stat = fs.statSync(file);
+        if (!stat.isFile() || stat.size > MAX_COOKIES_SIZE) return { file: null, status: 'invalid' };
+        fs.accessSync(file, fs.constants.R_OK | fs.constants.W_OK);
+        const names = new Set(fs.readFileSync(file, 'utf8').split(/\r?\n/)
+            .map((line) => line.replace(/^#HttpOnly_/, '').split('\t'))
+            .filter((fields) => fields.length === 7 && /(^|\.)youtube\.com$/.test(fields[0]) && fields[6])
+            .map((fields) => fields[5]));
+        // what yt-dlp looks for to consider itself signed in
+        const signedIn = names.has('LOGIN_INFO')
+            && ['SAPISID', '__Secure-1PAPISID', '__Secure-3PAPISID'].some((name) => names.has(name));
+        return signedIn ? { file, status: 'ready' } : { file: null, status: 'invalid' };
+    } catch (error) {
+        return { file: null, status: error.code === 'ENOENT' ? 'missing' : 'invalid' };
+    }
+}
+
+const SELECTORS = {
+    m4a: 'bestaudio[ext=m4a]/bestaudio/best',
+    mp3: 'bestaudio/best'
+};
+
 function buildArgs({ url, format, playlist, directory }) {
+    const { file: cookiesFile } = cookies();
     return [
         '--ignore-config',
         '--js-runtimes', `node:${process.execPath}`,
@@ -36,6 +72,8 @@ function buildArgs({ url, format, playlist, directory }) {
         ...(playlist ? ['--playlist-items', `1:${MAX_PLAYLIST_ITEMS}`] : []),
         // a live stream would be recorded until it ends
         '--match-filters', '!is_live',
+        // web_music is where YouTube gives the 256 kb/s audio of Premium
+        ...(cookiesFile ? ['--cookies', cookiesFile, '--extractor-args', 'youtube:player_client=default,web_music'] : []),
         '--no-exec',
         // the date of a file is when it was downloaded (the folder list is sorted on it)
         '--no-mtime',
@@ -44,7 +82,9 @@ function buildArgs({ url, format, playlist, directory }) {
         '--windows-filenames',
         '--newline',
         '--no-colors',
-        '-f', `bestaudio[ext=${format}]/bestaudio/best`,
+        // YouTube has AAC (128 kb/s, little above 16 kHz; 256 kb/s with Premium), copied as it is in m4a,
+        // and Opus (about 130-145 kb/s, up to 20 kHz); an mp3 is encoded (best VBR) from the best one
+        '-f', SELECTORS[format],
         '-x',
         '--audio-format', format,
         '--audio-quality', '0',
@@ -57,6 +97,7 @@ function buildArgs({ url, format, playlist, directory }) {
         '--progress-template',
         'download:PF|progress|%(info.id)s|%(progress._percent_str)s|%(info.playlist_index)s|%(info.n_entries)s',
         '--print', 'before_dl:PF|title|%(id)s|%(title)s',
+        '--print', 'before_dl:PF|source|%(id)s|%(acodec)s|%(abr)s',
         ...(playlist ? ['--print', 'before_dl:PF|playlist|%(playlist_title,playlist_id)s'] : []),
         '--print', 'after_move:PF|file|%(id)s|%(filepath)s',
         '--', url
@@ -77,6 +118,11 @@ function parseLine(line) {
     if (type === 'playlist' && fields.length >= 1) {
         const title = fields.join('|').trim();
         return title && title !== 'NA' ? { type, title: title.slice(0, MAX_TITLE) } : null;
+    }
+    if (type === 'source' && fields.length >= 3) {
+        const kbps = Math.round(parseFloat(fields[2]));
+        const codec = { mp4a: 'AAC', opus: 'Opus' }[fields[1].split('.')[0]];
+        return codec && kbps > 0 ? { type, codec, kbps } : null;
     }
     if (type === 'progress' && fields.length >= 4) {
         const percent = parseFloat(fields[1]);
@@ -121,7 +167,7 @@ function snapshot(directory) {
 
 /**
  * Start yt-dlp.
- * onTitle(title), onPlaylist(title) (a playlist only), onProgress({ percent, itemIndex, itemCount })
+ * onTitle(title), onPlaylist(title) (a playlist only), onSource({ codec, kbps }) (what YouTube gives), onProgress({ percent, itemIndex, itemCount })
  * and onFile({ filepath, videoId }) follow its output.
  * It is stopped when, for idleTimeoutMs, it prints nothing and its folder does not change
  * (a conversion prints nothing, however long it is).
@@ -130,7 +176,7 @@ function snapshot(directory) {
  *   done never rejects: { code, signal, spawnError, timedOut, errors, errorCount, log }
  *   stop(): SIGTERM, then SIGKILL after killGraceMs. kill(): SIGKILL at once.
  */
-function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onTitle, onPlaylist, onProgress, onFile }) {
+function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onTitle, onPlaylist, onSource, onProgress, onFile }) {
     const result = { code: null, signal: null, spawnError: null, timedOut: false, errors: [], errorCount: 0, log: [] };
     const env = { ...process.env };
     for (const name of SECRETS) delete env[name];
@@ -191,6 +237,7 @@ function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onT
         if (event) {
             if (event.type === 'title') onTitle?.(event.title);
             else if (event.type === 'playlist') onPlaylist?.(event.title);
+            else if (event.type === 'source') onSource?.({ codec: event.codec, kbps: event.kbps });
             else if (event.type === 'progress') onProgress?.(event);
             else onFile?.(event);
             return;
@@ -340,4 +387,4 @@ function search(query, { count = 5, timeoutMs = 60000 } = {}) {
     };
 }
 
-module.exports = { run, search, buildArgs, parseLine, parseResult, readableError, MAX_PLAYLIST_ITEMS };
+module.exports = { run, search, buildArgs, cookies, parseLine, parseResult, readableError, MAX_PLAYLIST_ITEMS };

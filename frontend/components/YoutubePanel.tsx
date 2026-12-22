@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { field, panel } from "@/components/ui/styles";
 import type { PlaylistsError } from "@/lib/errors";
+import type { DownloadFormat } from "@/types/download";
 import type { YoutubeRun, YoutubeVideo } from "@/types/playlist";
 
 type Props = {
@@ -14,7 +15,7 @@ type Props = {
   queued?: boolean;
   /** Spotify and SoundCloud tracks of the set */
   platformTracks: number;
-  onStart: (format: "m4a" | "mp3") => void;
+  onStart: (format: DownloadFormat) => void;
   onCancel: () => void;
 };
 
@@ -41,7 +42,7 @@ function current(run: YoutubeRun) {
 
 /** "Download from YouTube": progress of the set's run, then what was skipped or failed and why. */
 export function YoutubePanel({ run, error, busy, queued = false, platformTracks, onStart, onCancel }: Props) {
-  const [format, setFormat] = useState<"m4a" | "mp3">("m4a");
+  const [format, setFormat] = useState<DownloadFormat>("m4a");
   const running = run?.status === "running";
   const now = running ? current(run) : null;
   const handled = run ? run.counts.total - run.counts.waiting : 0;
@@ -61,7 +62,7 @@ export function YoutubePanel({ run, error, busy, queued = false, platformTracks,
           <div className="flex items-center gap-2">
             <select
               value={format}
-              onChange={(e) => setFormat(e.target.value as "m4a" | "mp3")}
+              onChange={(e) => setFormat(e.target.value as DownloadFormat)}
               aria-label="Audio format"
               className={`${field} h-8`}
             >

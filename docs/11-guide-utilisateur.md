@@ -78,7 +78,10 @@ sur « Downloads ». La progression est perdue au redémarrage du serveur, pas l
 Pour ses propres vidéos YouTube ou des contenus sous licence libre.
 
 1. « Downloads » : coller le lien d'une vidéo ou d'une playlist (200 éléments au plus)
-2. Choisir m4a (conseillé : pas de réencodage) ou mp3
+2. Choisir le format. Sans compte Premium, YouTube ne fournit pas mieux qu'environ 130 à 145 kb/s : un fichier de 3 à 5 Mo est normal
+   - m4a (par défaut) : AAC d'origine, 128 kb/s, sans réencodage, lu partout ; presque rien au-dessus de 16 kHz.
+     Avec [YouTube Premium](12-deploiement.md#youtube-premium-facultatif) (facultatif) : 256 kb/s, le meilleur choix
+   - mp3 : réencodé depuis la meilleure source (VBR maximal) ; un peu plus d'aigus que le m4a à 128 kb/s, plus lourd
 3. Pour toute une playlist à partir d'un lien de vidéo, cocher « Download the whole playlist »
    (un lien de playlist prend toujours toute la playlist)
 

@@ -29,6 +29,17 @@ export default function DownloadsPage() {
           Files are saved in <code className="text-foreground">{data.directory}</code>
         </p>
       )}
+      {data?.youtubeAccount === "ready" && (
+        <p className="text-sm text-muted">YouTube account connected: 256 kb/s audio when it has Premium and YouTube offers it.</p>
+      )}
+      {(data?.youtubeAccount === "missing" || data?.youtubeAccount === "invalid") && (
+        <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm wrap-anywhere">
+          {data.youtubeAccount === "missing"
+            ? "The YouTube cookies file was not found."
+            : "The YouTube cookies file cannot be used, or its session has ended: export it again."}{" "}
+          Downloads continue in standard quality (<code>YTDLP_COOKIES_FILE</code>).
+        </p>
+      )}
       {data && !data.enabled && (
         <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm wrap-anywhere">
           Downloads are turned off. Set <code>DOWNLOAD_DIR</code> in <code>backend/.env</code>, then restart the backend.

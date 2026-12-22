@@ -11,6 +11,8 @@ export interface DownloadJob {
   /** 0 to 100 */
   progress: number;
   title: string | null;
+  /** the audio given by YouTube, before any conversion */
+  source?: { codec: string; kbps: number } | null;
   itemIndex: number | null;
   itemCount: number | null;
   /** file names, in the download folder */
@@ -33,6 +35,8 @@ export interface DownloadsResponse {
   /** false: DOWNLOAD_DIR is not set on the backend */
   enabled: boolean;
   directory: string | null;
+  /** cookies of a YouTube account (Premium quality); null: not set */
+  youtubeAccount?: "ready" | "missing" | "invalid" | null;
   /** newest first */
   jobs: DownloadJob[];
   /** most recent first; null: the folder cannot be read */
