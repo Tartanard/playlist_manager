@@ -13,6 +13,7 @@ const downloads = require('../../src/services/downloadService');
 const localFiles = require('../../src/services/localFiles');
 const youtubeRuns = require('../../src/services/youtubeRunService');
 const setRefresh = require('../../src/services/setRefreshService');
+const ytdlp = require('../../src/services/ytdlp');
 const { createFakeSpotify, playlist, trackItem } = require('../helpers/fakeSpotify');
 
 /** Sprint 16: after a refresh, the followed sets download from YouTube the tracks they do not have */
@@ -58,7 +59,7 @@ beforeEach(async () => {
     youtubeRuns.reset();
     await downloads.reset();
     db.exec(`DELETE FROM playlist_tracks; DELETE FROM tracks; DELETE FROM playlists; DELETE FROM platform_syncs;
-             DELETE FROM oauth_tokens; DELETE FROM users; DELETE FROM local_files; DELETE FROM track_files;`);
+             DELETE FROM oauth_tokens; DELETE FROM users; DELETE FROM local_files; DELETE FROM track_files; DELETE FROM track_not_found;`);
     me = userModel.createUser('me@example.com', 'me');
     userModel.saveTokens(me, 'spotify', { accessToken: 'AT', refreshToken: 'RT', expiresIn: 3600 });
     fake = createFakeSpotify();
@@ -122,6 +123,48 @@ test('a track with no matching video is not searched again at each refresh', asy
     await refreshSpotify();
     await setRefresh.idle();
     expect((await runOf(id)).startedAt).toBe(first.startedAt);
+});
+
+test('a new track is downloaded without searching again those not found, even after a restart', async () => {
+    const id = await makeSet();
+    const has = (snapshot, ...items) => {
+        fake.state.items.p1 = items;
+        fake.state.playlists = [playlist('p1', { snapshot })];
+    };
+    const [a, n, far] = [trackItem('a'), trackItem('n', { name: 'Song nothing' }), trackItem('m', { name: 'Song nomatch' })];
+    has('nf-1', a, n, far);
+    await refreshSpotify();
+    await setRefresh.idle();
+    const first = await runOf(id);
+    expect(first.counts).toMatchObject({ done: 1, skipped: 2 });
+
+    youtubeRuns.reset(); // a restart: the runs are forgotten
+    const search = jest.spyOn(ytdlp, 'search');
+    try {
+        has('nf-2', a, n, far);
+        await refreshSpotify();
+        await setRefresh.idle();
+        expect(await runOf(id)).toBeNull(); // nothing new: no run
+
+        has('nf-3', a, n, far, trackItem('b'));
+        await refreshSpotify();
+        await setRefresh.idle();
+        const run = await runOf(id);
+        expect(run.counts).toMatchObject({ already: 1, skipped: 2, done: 1 });
+        expect(search).toHaveBeenCalledTimes(1); // only 'b'
+        // still listed, with why and the nearest result
+        const shown = ({ items }) => items.filter((i) => i.status === 'skipped').map(({ id: t, reason, closest }) => ({ t, reason, closest }));
+        expect(shown(run)).toEqual(shown(first));
+        expect(shown(run)[1].closest).toMatchObject({ url: expect.any(String) });
+
+        // by hand: they are searched again
+        search.mockClear();
+        await request(app).post(`/api/meta-playlists/${id}/youtube`).set(asUser(me)).send({}).expect(202);
+        await youtubeRuns.whenDone(me, id);
+        expect(search).toHaveBeenCalledTimes(2);
+    } finally {
+        search.mockRestore();
+    }
 });
 
 test('no download folder: the refresh says so and starts nothing', async () => {

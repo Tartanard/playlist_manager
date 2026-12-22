@@ -3,6 +3,7 @@ const playlistModel = require('../models/playlistModel');
 const userModel = require('../models/userModel');
 const metaPlaylists = require('./metaPlaylistService');
 const youtubeRuns = require('./youtubeRunService');
+const notFound = require('./youtubeNotFound');
 const downloads = require('./downloadService');
 const library = require('./soundcloudLibrary');
 const follow = require('./setFollowService');
@@ -16,9 +17,9 @@ const logger = require('../utils/logger');
  *
  * Each user has a queue of sets: one "Download from YouTube" run at a time (youtubeRunService allows
  * one per user), the next set once the run before is over; a run started by hand is waited for.
- * A set is queued only when it has a track to download that its last run did not already skip
- * (no matching video): a refresh does not search the same tracks again and again.
- * The format is the one of the set's last run (m4a otherwise). Everything is in memory.
+ * The tracks YouTube had no matching video for (youtubeNotFound, in the database) are never searched
+ * again by a refresh, only by "Download from YouTube"; with nothing else to download, no run starts.
+ * The format is the one of the set's last run (m4a otherwise). The queues are in memory.
  */
 
 const SOUNDCLOUD = 'soundcloud';
@@ -28,7 +29,7 @@ const MAX_TRIES = 5; // a run started meanwhile, or SoundCloud still loading
 const queues = new Map(); // userId -> { pending: number[], current: number|null, worker: Promise|null }
 let stopping = false;
 
-/** Spotify and SoundCloud tracks of the set with no downloaded file, not skipped by its last run */
+/** Spotify and SoundCloud tracks of the set with no downloaded file, not already searched in vain? */
 async function needsDownload(userId, setId) {
     let detail = await metaPlaylists.detail(userId, setId);
     if (detail.soundcloudLoading) {
@@ -38,8 +39,9 @@ async function needsDownload(userId, setId) {
     const skipped = new Set((youtubeRuns.get(userId, setId)?.items ?? [])
         .filter((i) => i.status === 'skipped')
         .map((i) => `${i.platform}:${i.id}`));
-    return detail.tracks.some((t) => t.platform !== LOCAL && t.available !== false && !t.download?.available
-        && !skipped.has(`${t.platform}:${t.id}`));
+    const missing = detail.tracks.filter((t) => t.platform !== LOCAL && t.available !== false && !t.download?.available);
+    const known = notFound.among(missing);
+    return missing.some((t) => !skipped.has(`${t.platform}:${t.id}`) && !known.has(`${t.platform}:${t.id}`));
 }
 
 async function downloadSet(userId, setId) {
@@ -49,7 +51,7 @@ async function downloadSet(userId, setId) {
         await youtubeRuns.whenIdle(userId);
         if (stopping) return;
         try {
-            await youtubeRuns.start(userId, setId, { format });
+            await youtubeRuns.start(userId, setId, { format }, { skipNotFound: true });
             await youtubeRuns.whenDone(userId, setId);
             return;
         } catch (error) {

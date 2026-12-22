@@ -2,6 +2,7 @@ const metaPlaylists = require('./metaPlaylistService');
 const downloads = require('./downloadService');
 const localFiles = require('./localFiles');
 const ytdlp = require('./ytdlp');
+const notFound = require('./youtubeNotFound');
 const { choose, queryFor } = require('./youtubeMatch');
 const logger = require('../utils/logger');
 
@@ -75,8 +76,11 @@ function keep(userId, record) {
     runsByUser.set(userId, runs);
 }
 
-/** body: { format?: 'm4a'|'mp3' } */
-async function start(userId, setId, body = {}) {
+/**
+ * body: { format?: 'm4a'|'mp3' }
+ * skipNotFound (a refresh): the tracks YouTube had nothing for are skipped at once, not searched again
+ */
+async function start(userId, setId, body = {}, { skipNotFound = false } = {}) {
     const format = body?.format ?? 'm4a';
     if (!FORMATS.includes(format)) {
         throw new YoutubeRunError(`format must be one of: ${FORMATS.join(', ')}`, 400, 'invalid_body');
@@ -98,19 +102,22 @@ async function start(userId, setId, body = {}) {
         throw new YoutubeRunError('A YouTube download of a set is already running.', 409, 'youtube_run_active');
     }
 
-    const items = tracks.filter((t) => t.platform !== localFiles.PLATFORM).map((t) => {
+    const wanted = tracks.filter((t) => t.platform !== localFiles.PLATFORM);
+    const known = skipNotFound ? notFound.among(wanted) : new Map();
+    const items = wanted.map((t) => {
         const already = t.download?.available;
+        const missing = already ? undefined : known.get(`${t.platform}:${t.id}`);
         return {
             platform: t.platform,
             id: t.id,
             title: t.title,
             artist: t.artist,
             durationMs: t.durationMs,
-            status: already ? 'already' : 'waiting',
+            status: already ? 'already' : missing ? 'skipped' : 'waiting',
             video: already && t.download.youtubeUrl ? { url: t.download.youtubeUrl } : null,
-            closest: null,
+            closest: missing?.closest ?? null,
             fileName: already ? t.download.fileName : null,
-            reason: null,
+            reason: missing?.reason ?? null,
             jobId: null
         };
     });
@@ -209,8 +216,10 @@ async function processItem(record, item) {
         item.status = 'skipped';
         item.reason = reason;
         item.closest = video(closest);
+        notFound.remember(item, reason, item.closest);
         return null;
     }
+    notFound.forget(item);
     item.video = video(match);
     item.status = 'downloading';
 

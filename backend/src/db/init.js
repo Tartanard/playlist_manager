@@ -218,6 +218,19 @@ function initDatabase() {
         )
     `);
 
+    // The platform tracks with no matching YouTube video: not searched again by a refresh.
+    // closest: the nearest YouTube result (JSON), shown to the user.
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS track_not_found (
+            platform TEXT NOT NULL,
+            external_id TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            closest TEXT,
+            searched_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (platform, external_id)
+        )
+    `);
+
     // --------------------------------------------------- Sprint 16 additions --
 
     // A set can follow its source playlists: their new tracks are appended at each sync

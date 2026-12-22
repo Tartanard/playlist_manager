@@ -82,7 +82,7 @@ export function MetaPlaylistDetail({ id }: { id: string }) {
                   variant="outline"
                   onClick={refresh.refresh}
                   disabled={refresh.busy}
-                  title="Read the source playlists again, then download the missing tracks from YouTube"
+                  title="Read the source playlists again, then download the new tracks from YouTube (those not found before are not searched again)"
                 >
                   {refresh.busy ? "Refreshing…" : "Refresh"}
                 </Button>

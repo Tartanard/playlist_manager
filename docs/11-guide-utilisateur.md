@@ -47,7 +47,9 @@ suit :
   synchronisation automatique ; en recochant, ceux ajoutés pendant que le suivi était coupé arrivent tout de suite
 - après chaque « Refresh » et chaque synchronisation automatique, les morceaux du set sans fichier sont
   téléchargés depuis YouTube en arrière-plan (comme « Download from YouTube », un set après l'autre, au format
-  du dernier téléchargement du set) ; un morceau sans vidéo trouvée n'est pas recherché à nouveau.
+  du dernier téléchargement du set) ; un morceau sans vidéo trouvée n'est jamais recherché à nouveau
+  par un « Refresh », même après un redémarrage : seul « Download from YouTube » le recherche. Un téléchargement qui a
+  échoué (réseau, vidéo indisponible) est retenté.
   Il faut un dossier de téléchargement (`DOWNLOAD_DIR`)
 - « Refresh » sur la page d'un set fait la même chose pour ce set seul : relit ses playlists sources, puis
   télécharge ses morceaux sans fichier (même si le set ne suit pas ses sources : il garde alors ses morceaux)

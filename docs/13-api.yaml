@@ -218,7 +218,7 @@ paths:
       description: >
         Relit ses playlists sources sur Spotify et SoundCloud, y prend les nouveaux morceaux si le set les suit
         (added, marked), puis télécharge depuis YouTube ses morceaux sans fichier, en arrière-plan, dans la file
-        du compte (download : queued, ou off sans DOWNLOAD_DIR). failed : [{platform, id, error}], les sources
+        du compte ; ceux que YouTube n'a pas (déjà cherchés) ne sont pas recherchés à nouveau (download : queued, ou off sans DOWNLOAD_DIR). failed : [{platform, id, error}], les sources
         qui n'ont pas pu être relues.
       responses: { "200": { $ref: "#/components/responses/ok" } }
   /api/meta-playlists/{id}/youtube:

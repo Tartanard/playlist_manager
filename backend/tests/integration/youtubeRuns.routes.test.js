@@ -73,7 +73,7 @@ beforeAll(() => {
 beforeEach(async () => {
     youtubeRuns.reset();
     await downloads.reset();
-    db.exec('DELETE FROM users; DELETE FROM tracks; DELETE FROM local_files; DELETE FROM track_files;');
+    db.exec('DELETE FROM users; DELETE FROM tracks; DELETE FROM local_files; DELETE FROM track_files; DELETE FROM track_not_found;');
     me = userModel.createUser('me@example.com', 'me');
     other = userModel.createUser('other@example.com', 'other');
     directory = fs.mkdtempSync(path.join(root, 'downloads-'));

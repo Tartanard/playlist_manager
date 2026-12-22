@@ -284,6 +284,22 @@ CREATE TABLE track_files (
 );
 ```
 
+### Morceaux introuvables sur YouTube : `track_not_found`
+
+Les morceaux cherchés sans succès : un « Refresh » ne les recherche plus, « Download from YouTube » si. La ligne
+est effacée dès qu'une vidéo est trouvée. Du morceau, que l'identifiant (SoundCloud compris).
+
+```sql
+CREATE TABLE track_not_found (
+    platform TEXT NOT NULL,      -- 'spotify' ou 'soundcloud'
+    external_id TEXT NOT NULL,
+    reason TEXT NOT NULL,        -- pourquoi aucune vidéo ne convient
+    closest TEXT,                -- résultat YouTube le plus proche (JSON), à vérifier à la main
+    searched_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (platform, external_id)
+);
+```
+
 ---
 
 ## Vues utiles

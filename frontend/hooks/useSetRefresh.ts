@@ -15,7 +15,7 @@ function summary({ added, marked, failed, download }: SetRefreshResult) {
       ? `not read: ${failed.map((f) => `${platformNames[f.platform]} ${f.id} (${f.error})`).join(", ")}`
       : null,
     download === "queued"
-      ? "the missing tracks are downloaded from YouTube"
+      ? "the new tracks are downloaded from YouTube"
       : "no download from YouTube: no download folder (DOWNLOAD_DIR)",
   ];
   return `${parts.filter(Boolean).join(" · ")}.`;

@@ -78,7 +78,7 @@ export function YoutubePanel({ run, error, busy, queued = false, platformTracks,
 
       {queued && !running && (
         <p className="text-muted" role="status">
-          Waiting: the missing tracks are downloaded once the download of another set is over.
+          Waiting: the new tracks are downloaded once the download of another set is over.
         </p>
       )}
 
@@ -118,6 +118,9 @@ export function YoutubePanel({ run, error, busy, queued = false, platformTracks,
       {problems.length > 0 && (
         <details>
           <summary className="cursor-pointer">Skipped or failed ({problems.length})</summary>
+          <p className="pt-2 text-muted">
+            A Refresh does not search again the tracks YouTube has no match for. “Download from YouTube” does.
+          </p>
           <ul className="flex flex-col gap-2 pt-2">
             {problems.map((item) => (
               <li key={`${item.platform}:${item.id}`} className="wrap-anywhere">
