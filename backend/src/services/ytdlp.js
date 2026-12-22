@@ -21,6 +21,8 @@ const EXIT_DRAIN_MS = 3000;
 const SECRETS = ['ENCRYPTION_KEY', 'INTERNAL_API_SECRET', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET',
     'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'];
 
+const WINDOWS = process.platform === 'win32';
+
 /** YTDLP_PATH, or "yt-dlp" found in the PATH (read at each call) */
 function executable() {
     const configured = process.env.YTDLP_PATH || 'yt-dlp';
@@ -186,7 +188,9 @@ function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onT
         child = spawn(executable(), buildArgs({ url, format, playlist, directory }), {
             cwd: directory,
             env,
-            detached: true,
+            // a process group does not exist on Windows (and "detached" would open a console there)
+            detached: !WINDOWS,
+            windowsHide: true,
             shell: false,
             stdio: ['ignore', 'pipe', 'pipe']
         });
@@ -202,6 +206,16 @@ function run({ url, format, playlist, directory, idleTimeoutMs, killGraceMs, onT
 
     const signalGroup = (signal) => {
         if (closed || !child.pid) return;
+        if (WINDOWS) {
+            // no signals there: taskkill ends the whole tree (yt-dlp and its ffmpeg)
+            try {
+                spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' })
+                    .on('error', () => child.kill());
+            } catch {
+                child.kill();
+            }
+            return;
+        }
         try {
             process.kill(-child.pid, signal);
         } catch (error) {

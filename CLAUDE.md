@@ -17,6 +17,7 @@ Backend Express + SQLite (`backend/`, port 4000), frontend Next.js (`frontend/`,
 - `docs/suivi/STATUS.md` : état d'avancement
 - `docs/suivi/TODO/`, `docs/suivi/DONE/`, `docs/suivi/backlog.md` : tâches
 - `frontend/AGENTS.md` : règles Next.js, géré par `next dev`
+- `desktop/` : application Windows (Electron), voir `docs/15-application-windows.md` ; tests : `cd desktop && npm test`
 
 ## Suivi des sprints
 

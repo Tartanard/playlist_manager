@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'">
+<title>Settings</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 28px 32px; background: #0c0c11; color: #ececf4; font: 14px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  p, li { color: #9a9aad; } ol { padding-left: 20px; }
+  label { display: block; margin: 16px 0 6px; font-weight: 600; color: #ececf4; }
+  input { box-sizing: border-box; width: 100%; padding: 9px 12px; border: 1px solid #3a3a4a; border-radius: 8px;
+          background: #15151d; color: inherit; font: inherit; }
+  input:focus-visible { outline: 2px solid #a78bfa; outline-offset: 1px; }
+  .row { display: flex; gap: 8px; } .row input { flex: 1; }
+  button { padding: 9px 16px; border: 1px solid #3a3a4a; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  button.primary { border: 0; background: #a78bfa; color: #120a24; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  code { padding: 1px 6px; border-radius: 4px; background: #15151d; color: #ececf4; user-select: all; }
+  a { color: #a78bfa; cursor: pointer; }
+  #error { min-height: 20px; margin: 12px 0 0; color: #f87171; }
+  .actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+  .hint { margin: 6px 0 0; font-size: 13px; }
+</style>
+</head>
+<body>
+  <h1>Connect your Spotify app</h1>
+  <p>Playlist Finder reads your playlists through a Spotify app of your own (free, 2 minutes). The keys stay on this computer.</p>
+  <ol>
+    <li>Open the <a id="dashboard">Spotify developer dashboard</a> and create an app.</li>
+    <li>Add this <b>Redirect URI</b> to it: <code id="redirect"></code></li>
+    <li>Copy its <b>Client ID</b> and <b>Client secret</b> below.</li>
+  </ol>
+
+  <label for="id">Client ID</label>
+  <input id="id" autocomplete="off" spellcheck="false">
+  <label for="secret">Client secret</label>
+  <input id="secret" type="password" autocomplete="off" spellcheck="false">
+  <label for="folder">Download folder</label>
+  <div class="row"><input id="folder" spellcheck="false"><button id="browse" type="button">Browse…</button></div>
+  <p class="hint">Where the audio files from YouTube links are saved.</p>
+
+  <p id="error" role="alert"></p>
+  <div class="actions"><button id="save" class="primary" type="button">Save and start</button></div>
+  <script src="setup.js"></script>
+</body>
+</html>
