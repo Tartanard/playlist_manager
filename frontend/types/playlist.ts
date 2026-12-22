@@ -1,3 +1,5 @@
+import type { DownloadFormat } from "@/types/download";
+
 export interface Playlist {
   id: string;
   platform: "spotify" | "youtube" | "soundcloud";
@@ -176,7 +178,7 @@ export type YoutubeItemStatus =
 export interface YoutubeRun {
   setId: string;
   setName: string;
-  format: "m4a" | "mp3";
+  format: DownloadFormat;
   status: "running" | "done" | "cancelled";
   /** why the run stopped early (yt-dlp missing...) */
   error: string | null;

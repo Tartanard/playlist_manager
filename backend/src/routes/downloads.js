@@ -13,7 +13,8 @@ const downloads = require('../services/downloadService');
 router.use(internalAuth, apiLimiter);
 
 /**
- * GET /api/downloads -> { enabled, directory, jobs, files } (newest first)
+ * GET /api/downloads -> { enabled, directory, youtubeAccount, jobs, files } (newest first)
+ * youtubeAccount: null (no cookies file set), 'ready', 'missing' or 'invalid'
  * files: audio files of the folder, { name, size, modifiedAt }; null when it cannot be read
  */
 router.get('/', async (req, res) => {

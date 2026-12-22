@@ -93,7 +93,7 @@ beforeEach(() => {
 afterEach(async () => {
     await downloads.reset();
     Object.assign(downloads.settings, defaults);
-    for (const name of ['DOWNLOAD_DIR', 'YTDLP_PATH', 'FAKE_YTDLP_ARGS_FILE', 'FAKE_YTDLP_PIDS_FILE',
+    for (const name of ['DOWNLOAD_DIR', 'YTDLP_PATH', 'YTDLP_COOKIES_FILE', 'FAKE_YTDLP_ARGS_FILE', 'FAKE_YTDLP_PIDS_FILE',
         'FAKE_YTDLP_STUBBORN']) {
         delete process.env[name];
     }
@@ -114,14 +114,14 @@ describe('access and configuration', () => {
         else process.env.DOWNLOAD_DIR = value;
 
         const res = await get().expect(200);
-        expect(res.body).toEqual({ enabled: false, directory: null, jobs: [], files: [] });
+        expect(res.body).toEqual({ enabled: false, directory: null, youtubeAccount: null, jobs: [], files: [] });
         const refused = await post({ url: watch(ID) }).expect(503);
         expect(refused.body).toMatchObject({ code: 'downloads_not_configured', error: expect.any(String) });
     });
 
     test('says where the files go, without creating the folder yet', async () => {
         const res = await get().expect(200);
-        expect(res.body).toEqual({ enabled: true, directory, jobs: [], files: [] });
+        expect(res.body).toEqual({ enabled: true, directory, youtubeAccount: null, jobs: [], files: [] });
         expect(fs.existsSync(directory)).toBe(false);
     });
 });
@@ -324,7 +324,7 @@ describe('downloading', () => {
         const created = await start({ url: `https://youtu.be/${ID}?si=tracking` });
         expect(created).toEqual({
             id: expect.any(String), url: watch(ID), format: 'm4a', playlist: false,
-            status: expect.stringMatching(/^(queued|running)$/), progress: expect.any(Number), title: null,
+            status: expect.stringMatching(/^(queued|running)$/), progress: expect.any(Number), title: null, source: null,
             itemIndex: null, itemCount: null, files: [], error: null,
             createdAt: expect.any(String), finishedAt: null
         });
@@ -345,10 +345,47 @@ describe('downloading', () => {
         const args = JSON.parse(fs.readFileSync(process.env.FAKE_YTDLP_ARGS_FILE, 'utf8'));
         expect(args.slice(-2)).toEqual(['--', watch(ID)]);
         expect(args).toEqual(expect.arrayContaining(['--ignore-config', '--no-playlist', '--windows-filenames', '--no-mtime',
-            `node:${process.execPath}`, 'bestaudio[ext=mp3]/bestaudio/best']));
+            `node:${process.execPath}`, 'bestaudio/best']));
         expect(args[args.indexOf('--paths') + 1]).toBe(staging(job.id));
         expect(args).not.toContain('--playlist-items');
+        expect(args).not.toContain('--cookies');
         expect(job.files).toEqual([`Fake song ${ID}.mp3`]);
+    });
+
+    describe('with the cookies of a YouTube account', () => {
+        const cookie = (name, domain = '.youtube.com') => `${domain}\tTRUE\t/\tTRUE\t2000000000\t${name}\tvalue`;
+        const HEADER = '# Netscape HTTP Cookie File';
+        const use = (content) => {
+            process.env.YTDLP_COOKIES_FILE = path.join(root, 'cookies.txt');
+            if (content !== undefined) fs.writeFileSync(process.env.YTDLP_COOKIES_FILE, content);
+        };
+
+        test('gives them to yt-dlp, and says what audio YouTube gave', async () => {
+            use([HEADER, `#HttpOnly_${cookie('LOGIN_INFO')}`, cookie('__Secure-3PAPISID'), ''].join('\r\n'));
+            process.env.FAKE_YTDLP_ARGS_FILE = path.join(root, 'args.json');
+            const job = await download({ url: watch(ID) });
+
+            const args = JSON.parse(fs.readFileSync(process.env.FAKE_YTDLP_ARGS_FILE, 'utf8'));
+            expect(args[args.indexOf('--cookies') + 1]).toBe(process.env.YTDLP_COOKIES_FILE);
+            expect(args).toContain('youtube:player_client=default,web_music');
+            expect(job).toMatchObject({ status: 'done', source: { codec: 'AAC', kbps: 256 } });
+            const { body } = await get();
+            expect(body.youtubeAccount).toBe('ready');
+            expect(JSON.stringify(body)).not.toContain('cookies.txt');
+        });
+
+        test.each([
+            ['missing', undefined],
+            ['invalid', '[{"name":"LOGIN_INFO"}]'],
+            ['invalid', [HEADER, cookie('SAPISID')].join('\n')], // signed out
+            ['invalid', [HEADER, cookie('SAPISID', '.notyoutube.com'), cookie('LOGIN_INFO', '.notyoutube.com')].join('\n')]
+        ])('still downloads, without them, when the file is %s', async (status, content) => {
+            use(content);
+            const job = await download({ url: watch(ID) });
+            expect(job).toMatchObject({ status: 'done', source: { codec: 'AAC', kbps: 130 } });
+            expect((await get()).body.youtubeAccount).toBe(status);
+            expect(fs.existsSync(process.env.YTDLP_COOKIES_FILE)).toBe(content !== undefined);
+        });
     });
 
     test('caps a playlist at 200 videos', () => {

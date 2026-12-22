@@ -274,7 +274,7 @@ paths:
       responses: { "202": { description: "Lancé : même corps que GET (running true)" } }
   /api/downloads:
     get:
-      summary: "Dossier, téléchargements et fichiers audio du dossier : {enabled, directory, jobs, files} (files : {name, size, modifiedAt}, null si dossier illisible)"
+      summary: "Dossier, téléchargements et fichiers audio du dossier : {enabled, directory, youtubeAccount, jobs, files} (youtubeAccount : null, ready, missing ou invalid ; files : {name, size, modifiedAt}, null si dossier illisible)"
       responses: { "200": { $ref: "#/components/responses/ok" } }
     post:
       summary: Télécharger un lien YouTube

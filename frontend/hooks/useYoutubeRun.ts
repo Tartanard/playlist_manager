@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorFor, networkError, type PlaylistsError } from "@/lib/errors";
+import type { DownloadFormat } from "@/types/download";
 import type { YoutubeRun } from "@/types/playlist";
 
 const POLL_MS = 1000;
@@ -80,7 +81,7 @@ export function useYoutubeRun(setId: string, enabled: boolean) {
     setAnswers((n) => n + 1);
   }
 
-  const start = (format: "m4a" | "mp3") =>
+  const start = (format: DownloadFormat) =>
     send(
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ format }) },
       "Could not start the YouTube download.",

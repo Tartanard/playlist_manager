@@ -43,6 +43,11 @@ export function DownloadJobItem({ job, onRemove }: Props) {
       <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
         <Badge tone={tone}>{label}</Badge>
         <span>{job.format}</span>
+        {job.source && (
+          <span>
+            From YouTube: {job.source.codec} {job.source.kbps} kb/s
+          </span>
+        )}
         {job.playlist && <span>Playlist</span>}
         {job.itemIndex !== null && job.itemCount !== null && (job.playlist || job.itemCount > 1) && (
           <span>

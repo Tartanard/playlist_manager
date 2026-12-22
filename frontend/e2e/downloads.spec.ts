@@ -43,6 +43,7 @@ test("a successful download shows its file, and can be removed from the list", a
   const done = job(page, "abcdefghijk");
   await expect(done.getByText("Done", { exact: true })).toBeVisible();
   await expect(done.getByRole("heading", { name: "Fake song abcdefghijk" })).toBeVisible();
+  await expect(done.getByText("From YouTube: AAC 130 kb/s")).toBeVisible();
   await expect(done.getByRole("list", { name: "Files" }).getByRole("listitem")).toContainText(/\.m4a$/);
 
   const folder = page.getByRole("list", { name: "Files in the folder" });
@@ -202,6 +203,19 @@ test("without a download folder, the form is disabled and says what to set", asy
   await expect(page.getByRole("status").filter({ hasText: "DOWNLOAD_DIR" })).toContainText("backend/.env");
   await expect(link(page)).toBeDisabled();
   await expect(submit(page)).toBeDisabled();
+});
+
+test("says whether the cookies of the YouTube account can be used", async ({ page }) => {
+  let youtubeAccount = "ready";
+  await page.route("**/api/downloads", (route) =>
+    route.fulfill({ json: { enabled: true, directory: "/music", youtubeAccount, jobs: [], files: [] } }),
+  );
+  await page.goto("/downloads");
+  await expect(page.getByText("YouTube account connected")).toBeVisible();
+  youtubeAccount = "invalid";
+  await page.reload();
+  await expect(page.getByRole("status").filter({ hasText: "export it again" })).toContainText("standard quality");
+  await expect(link(page)).toBeEnabled();
 });
 
 test("long links and file names do not make a phone scroll sideways", async ({ page }) => {

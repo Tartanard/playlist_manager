@@ -101,6 +101,7 @@ for (let i = 0; i < videos.length; i++) {
 
     const title = id.startsWith('sametitle') ? 'Same title' : `Fake song ${id}`;
     print('title', id, title);
+    print('source', id, ...(args.includes('--cookies') ? ['mp4a.40.2', '256.1'] : ['mp4a.40.2', '129.5']));
     if (list) print('playlist', `Fake playlist ${list}`);
     const name = `${title}.${format}`;
 

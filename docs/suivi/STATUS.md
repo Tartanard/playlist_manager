@@ -1,6 +1,6 @@
 # État du projet
 
-**Dernière mise à jour** : 2026-12-07
+**Dernière mise à jour** : 2026-12-22
 
 | Sprint | Sujet | État | Détail |
 |--------|-------|------|--------|
@@ -22,6 +22,9 @@
 | 16 | Synchronisation automatique, sets qui suivent leurs sources | ✅ Essai réel fait | [suivi](DONE/2026-12-07_19-53-17_sprint16-synchronisation-automatique.md) |
 
 Hors sprint (2026-12-07) : noms des téléchargements sans suffixe d'id, docs rangées (voir le backlog).
+
+Hors sprint (2026-12-22) : compte YouTube Premium facultatif (audio à 256 kb/s), qualité reçue affichée sur
+chaque téléchargement. Reste l'essai réel avec un compte Premium.
 
 ## Prochaines étapes
 

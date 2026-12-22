@@ -23,7 +23,10 @@
 ## Téléchargement (Sprint 12)
 - [x] Revue de code et de sécurité (faite au Sprint 13)
 - [x] Docker : ajouter yt-dlp et ffmpeg, monter le dossier de destination (2026-12-21, essayé)
-- [ ] Vidéos privées (cookies du navigateur)
+- [x] Compte YouTube Premium facultatif pour l'audio à 256 kb/s (`YTDLP_COOKIES_FILE`), 2026-12-22 ; format opus écarté :
+  Rekordbox ne le lit pas
+- [ ] Essai réel du 256 kb/s avec un vrai compte Premium
+- [ ] Vidéos privées (cookies du navigateur) : à essayer avec `YTDLP_COOKIES_FILE`
 - [ ] Historique des téléchargements conservé après redémarrage (liens et erreurs)
 - [x] Fichiers du dossier affichés après un redémarrage (bug corrigé le 2026-11-29)
 - [ ] Liste des fichiers relue à chaque poll (1 s) : à revoir si le dossier devient gros
