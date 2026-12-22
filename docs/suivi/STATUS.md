@@ -25,6 +25,8 @@ Hors sprint (2026-12-07) : noms des téléchargements sans suffixe d'id, docs ra
 
 Hors sprint (2026-12-22) : compte YouTube Premium facultatif (audio à 256 kb/s), qualité reçue affichée sur
 chaque téléchargement. Reste l'essai réel avec un compte Premium.
+Fusionnés le même jour : améliorations du design, et application Windows ([doc](../15-application-windows.md),
+voir sa fiche dans `TODO/`).
 
 ## Prochaines étapes
 
